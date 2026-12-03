@@ -111,7 +111,8 @@ limit is exceeded the converter returns a partial result and explains it in `res
 | `MaxOcrPages` | 1000 | scanned pages and embedded images beyond it are not sent to OCR or vision (lower it with a paid vision model); fully blank pages never go to OCR |
 | `MaxRasterPixels` (images) | 5000 × 5000 | an image whose header declares more pixels is not sent to OCR (a few KB can decode to gigabytes) |
 | `MaxMediaDuration` (audio) | 1 h | with ffmpeg installed, longer audio is trimmed before transcription, with a warning |
-| `MaxOcrDuration` | none | when it runs out, the remaining pages are left unread and a warning says how many were read: a partial result instead of a cancelled conversion |
+| `MaxOcrDuration` | none | when it runs out, the remaining pages are left unread and a warning says how many were read: a partial result instead of a cancelled conversion (`result.OcrPagesPending` says how many; see *Resumable OCR* below) |
+| `OcrPageTimeout` | none | a page whose OCR takes longer is left unread, with a warning; the rest of the document continues |
 | `MaxRasterPixels` | 5000 px | huge pages are rasterized below 200 dpi; larger embedded images are skipped |
 | `MaxNestingDepth` | 128 | HTML: deeper content becomes plain text; Office: `InvalidDataException` (the OpenXML SDK loads parts recursively) |
 | `MaxHtmlBytes` | 10 MB | the rest of the HTML is skipped |
@@ -125,6 +126,43 @@ columns (also for `gridSpan`), Excel references beyond column `XFD` are ignored,
 are read up to 16,384 columns. HTML is parsed once with a depth guard, noise (`script`, `style`, `nav`...) is removed
 from the DOM, and the conversion runs on a thread with its own large stack, so hostile HTML cannot crash the process.
 To read uploads safely use `DocumentSource.FromStreamAsync(stream, maxBytes: ...)`.
+
+### Resumable OCR (checkpoints)
+
+OCR of a long scanned PDF takes minutes, and a server restart, a deploy, a time budget or an error used to throw that
+work away. With `OcrCheckpoint` the result of each page is stored as soon as it is recognized, and converting the same
+document again only recognizes the pages that are still missing: stored pages are not rasterized or sent to the engine
+and do not consume the time budget.
+
+```csharp
+var checkpoint = new FileOcrCheckpoint("/data/ocr/report-123", key: fileHash + "|tesseract|spa");
+var converter = new MarkdownConverter(new()
+{
+    Ocr = new TesseractOcr("spa"),
+    PdfRasterizer = PdftoppmRasterizer.TryCreate(),
+    OcrCheckpoint = checkpoint,
+    MaxOcrDuration = TimeSpan.FromMinutes(10),   // a time slice, not a loss: the next call continues
+    OcrPageTimeout = TimeSpan.FromMinutes(2),    // one bad page cannot hold up the rest
+});
+
+var result = await converter.ConvertFileAsync("report.pdf");
+while (result.OcrPagesPending > 0)
+{
+    result = await converter.ConvertFileAsync("report.pdf");   // other documents can take their turn in between
+}
+
+checkpoint.Delete();
+```
+
+- `FileOcrCheckpoint` keeps one small JSON file per page, written atomically; the `key` ties the stored pages to one
+  version of the file and one OCR configuration (a different key discards them). Implement `IOcrCheckpoint` to store
+  them elsewhere (a database, Redis).
+- The checkpoint holds the raw recognized text: keep it next to the original file and delete it with it.
+- A page whose OCR fails (a damaged image, a crashed process) no longer fails the document: it is left unread with a
+  warning and is tried again on the next conversion. If no page at all can be read, the engine's error is thrown,
+  since that means a setup problem (engine or language pack missing, wrong credentials).
+- With several users, combine it with `MaxOcrDuration` as a time slice: a long document yields after its slice, the
+  others take their turn, and it continues later without repeating pages.
 
 > [!NOTE]
 > `TesseractOcr` runs entirely on your machine, so it is the right choice when documents must not leave your infrastructure.

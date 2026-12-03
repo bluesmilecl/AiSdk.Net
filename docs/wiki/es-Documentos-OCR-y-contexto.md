@@ -111,7 +111,8 @@ superar un límite se devuelve un resultado parcial y se explica en `result.Warn
 | `MaxOcrPages` | 1000 | las páginas escaneadas e imágenes incrustadas restantes no van a OCR ni a visión (bájalo con un modelo de visión de pago); las páginas totalmente en blanco nunca van a OCR |
 | `MaxRasterPixels` (imágenes) | 5000 × 5000 | una imagen cuya cabecera declara más píxeles no va a OCR (unos KB pueden ocupar gigabytes al decodificarse) |
 | `MaxMediaDuration` (audio) | 1 h | con ffmpeg instalado, el audio más largo se recorta antes de transcribirlo, con un aviso |
-| `MaxOcrDuration` | sin límite | al cumplirse, las páginas que faltan quedan sin leer y un aviso dice cuántas se leyeron: resultado parcial en vez de una conversión cancelada |
+| `MaxOcrDuration` | sin límite | al cumplirse, las páginas que faltan quedan sin leer y un aviso dice cuántas se leyeron: resultado parcial en vez de una conversión cancelada (`result.OcrPagesPending` dice cuántas; ver *OCR reanudable* más abajo) |
+| `OcrPageTimeout` | sin límite | una página cuyo OCR tarda más queda sin leer, con un aviso; el resto del documento sigue |
 | `MaxRasterPixels` | 5000 px | las páginas enormes se rasterizan a menos de 200 ppp; las imágenes incrustadas más grandes se omiten |
 | `MaxNestingDepth` | 128 | HTML: lo más profundo se convierte a texto plano; Office: `InvalidDataException` (el SDK de Open XML carga las partes de forma recursiva) |
 | `MaxHtmlBytes` | 10 MB | se omite el resto del HTML |
@@ -126,6 +127,43 @@ niveles de lista van de 0 a 8 y las líneas de un CSV se leen hasta 16.384 colum
 vigilando la profundidad, el ruido (`script`, `style`, `nav`...) se quita del DOM y la conversión corre en un hilo con
 pila propia amplia: un HTML hostil no puede botar el proceso. Para leer subidas use
 `DocumentSource.FromStreamAsync(stream, maxBytes: ...)`.
+
+### OCR reanudable (checkpoints)
+
+El OCR de un PDF escaneado largo toma minutos, y un reinicio del servidor, un despliegue, un presupuesto de tiempo o un
+error botaban ese trabajo. Con `OcrCheckpoint` el resultado de cada página se guarda apenas se reconoce, y al convertir
+de nuevo el mismo documento solo se reconocen las páginas que faltan: las guardadas no se rasterizan ni van al motor, y
+no gastan el presupuesto de tiempo.
+
+```csharp
+var checkpoint = new FileOcrCheckpoint("/datos/ocr/informe-123", key: hashDelArchivo + "|tesseract|spa");
+var converter = new MarkdownConverter(new()
+{
+    Ocr = new TesseractOcr("spa"),
+    PdfRasterizer = PdftoppmRasterizer.TryCreate(),
+    OcrCheckpoint = checkpoint,
+    MaxOcrDuration = TimeSpan.FromMinutes(10),   // un turno, no una pérdida: la siguiente llamada continúa
+    OcrPageTimeout = TimeSpan.FromMinutes(2),    // una página mala no detiene al resto
+});
+
+var result = await converter.ConvertFileAsync("informe.pdf");
+while (result.OcrPagesPending > 0)
+{
+    result = await converter.ConvertFileAsync("informe.pdf");   // entre medio pueden pasar otros documentos
+}
+
+checkpoint.Delete();
+```
+
+- `FileOcrCheckpoint` guarda un JSON pequeño por página, escrito de forma atómica; la `key` liga las páginas guardadas
+  a una versión del archivo y a una configuración de OCR (con otra clave se descartan). Implementa `IOcrCheckpoint` para
+  guardarlas en otro lugar (una base de datos, Redis).
+- El checkpoint contiene el texto reconocido tal cual: guárdalo junto al archivo original y bórralo con él.
+- Una página cuyo OCR falla (imagen dañada, proceso caído) ya no bota el documento: queda sin leer con un aviso y se
+  intenta de nuevo en la siguiente conversión. Si no se pudo leer ninguna página se lanza el error del motor, porque
+  eso indica un problema de instalación (falta el motor o el idioma, credenciales incorrectas).
+- Con varios usuarios, combínalo con `MaxOcrDuration` como turno: un documento largo cede al terminar su turno, los
+  demás pasan, y luego continúa sin repetir páginas.
 
 > [!NOTE]
 > `TesseractOcr` se ejecuta completamente en tu máquina, por lo que es la opción adecuada cuando los documentos no pueden salir de tu infraestructura.

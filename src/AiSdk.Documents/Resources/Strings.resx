@@ -52,6 +52,8 @@
   <data name="Pdf_OcrTimeLimit" xml:space="preserve"><value>{0} of {1} page(s) were recognized with OCR: {2} were left unread when the time limit was reached ({3}, MaxOcrDuration).</value></data>
   <data name="Pdf_EmbeddedImageUsed" xml:space="preserve"><value>{0} page(s) could not be rasterized: the image embedded in the page was recognized instead.</value></data>
   <data name="Pdf_NoRasterizer" xml:space="preserve"><value>{0} page(s) without text could not be rasterized: install poppler-utils (pdftoppm) or use an OCR engine that accepts PDF.</value></data>
+  <data name="Pdf_OcrPagesFailed" xml:space="preserve"><value>OCR failed on {0} page(s), which were left unread (first error: {1})</value></data>
+  <data name="Pdf_OcrPageTimeLimit" xml:space="preserve"><value>{0} page(s) were left unread: their OCR exceeded the time limit per page ({1}, OcrPageTimeout).</value></data>
   <data name="Pdf_NotRasterized" xml:space="preserve"><value>{0} page(s) without text could not be rasterized and have no embedded image to recognize.</value></data>
   <data name="Csv_ColumnsOmitted" xml:space="preserve"><value>Columns beyond column {0} were omitted.</value></data>
   <data name="Csv_TableTruncated" xml:space="preserve"><value>The table was truncated to {0} cells.</value></data>

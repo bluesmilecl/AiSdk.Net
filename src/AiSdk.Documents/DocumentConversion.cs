@@ -55,6 +55,13 @@ public sealed record DocumentConversionResult
     /// <summary>True if any part was obtained with OCR, vision or transcription.</summary>
     public bool UsedAi => Pages.Any(p => p.Source != PageTextSource.Text);
 
+    /// <summary>
+    /// Gets the number of PDF pages that still need OCR because <see cref="MarkdownConverterOptions.MaxOcrDuration"/>
+    /// ran out. With a <see cref="MarkdownConverterOptions.OcrCheckpoint"/>, converting the same document again only
+    /// recognizes these pages. 0 when the OCR finished.
+    /// </summary>
+    public int OcrPagesPending { get; init; }
+
     /// <summary>Creates a result from pages, joining their Markdown.</summary>
     public static DocumentConversionResult FromPages(DocumentSource source, IReadOnlyList<DocumentPage> pages, string? title = null, IReadOnlyList<string>? warnings = null, string separator = "\n\n") =>
         new()
@@ -165,6 +172,21 @@ public sealed class MarkdownConverterOptions
     /// than a cancelled conversion with nothing. Set it below the maximum time the application allows for a conversion.
     /// </summary>
     public TimeSpan? MaxOcrDuration { get; init; }
+
+    /// <summary>
+    /// Gets or sets the maximum time for the OCR (or vision) of one page of a PDF (no limit by default, beyond the
+    /// engine's own). A page that exceeds it is left unread and the result carries a warning: one damaged or huge page
+    /// does not hold up the rest of the document, nor the OCR capacity it shares with other conversions.
+    /// </summary>
+    public TimeSpan? OcrPageTimeout { get; init; }
+
+    /// <summary>
+    /// Gets or sets where the OCR result of each page of a PDF is stored as it is recognized. With a checkpoint, a
+    /// conversion that stopped early (<see cref="MaxOcrDuration"/>, cancellation, a restart or an error) continues
+    /// where it left off when the same document is converted again: stored pages are not rasterized or recognized
+    /// again. See <see cref="FileOcrCheckpoint"/> and <see cref="DocumentConversionResult.OcrPagesPending"/>.
+    /// </summary>
+    public IOcrCheckpoint? OcrCheckpoint { get; init; }
 
     /// <summary>
     /// Maximum length of the longer side, in pixels, of a PDF page rasterized for OCR (5000 by default). Pages are

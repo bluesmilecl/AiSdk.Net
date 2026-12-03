@@ -76,6 +76,7 @@ public sealed partial class PdfConverter : IDocumentConverter
         }
 
         var canOcr = options.Ocr is not null || options.VisionModel is not null;
+        var pendingOcr = 0;
         if (needOcr.Count > 0 && !canOcr)
         {
             options.Progress?.Report(new DocumentConversionProgress(pages.Length, 0, 0));
@@ -95,7 +96,7 @@ public sealed partial class PdfConverter : IDocumentConverter
             options.Progress?.Report(new DocumentConversionProgress(pages.Length, needOcr.Count, 0));
             if (needOcr.Count > 0)
             {
-                await OcrPagesAsync(source, context, document, pages, sizes, needOcr, wholeDocument, warnings, cancellationToken).ConfigureAwait(false);
+                pendingOcr = await OcrPagesAsync(source, context, document, pages, sizes, needOcr, wholeDocument, warnings, cancellationToken).ConfigureAwait(false);
             }
         }
         else
@@ -113,14 +114,17 @@ public sealed partial class PdfConverter : IDocumentConverter
             warnings.Add(oversized);
         }
 
-        return DocumentConversionResult.FromPages(source, pages, title, warnings);
+        return DocumentConversionResult.FromPages(source, pages, title, warnings) with { OcrPagesPending = pendingOcr };
     }
 
     /// <summary>Resolution for rasterizing a page whose longer side measures <paramref name="points"/> points, without exceeding <paramref name="maxPixels"/> pixels.</summary>
     internal static int RasterDpi(double points, int maxPixels) =>
         points <= 0 ? OcrDpi : (int)Math.Clamp(Math.Floor(Math.Max(1, maxPixels) * 72.0 / points), 1, OcrDpi);
 
-    private static async Task OcrPagesAsync(
+    /// <summary>
+    /// Recognizes the pages that need OCR and returns how many were left pending because the time budget ran out.
+    /// </summary>
+    private static async Task<int> OcrPagesAsync(
         DocumentSource source,
         DocumentConversionContext context,
         PdfDocument document,
@@ -147,7 +151,7 @@ public sealed partial class PdfConverter : IDocumentConverter
             }
 
             options.Progress?.Report(new DocumentConversionProgress(pages.Length, needOcr.Count, needOcr.Count));
-            return;
+            return 0;
         }
 
         // Se rasteriza desde un archivo si se conoce el original, o si es pdftoppm (una sola copia temporal para todas
@@ -168,12 +172,39 @@ public sealed partial class PdfConverter : IDocumentConverter
         var notRasterized = 0;
         var done = 0;
         var outOfTime = 0;
+        var resumed = 0;
+        var recognized = 0;
+        var failed = 0;
+        var timedOut = 0;
+        Exception? firstFailure = null;
+        var checkpoint = options.OcrCheckpoint;
         var started = System.Diagnostics.Stopwatch.GetTimestamp();
+
+        void Apply(int index, string? text, PageTextSource sourceKind)
+        {
+            // En modo Always se prefiere el OCR solo si aporta más texto que la extracción directa.
+            if (!string.IsNullOrWhiteSpace(text) && !VisionModelOcr.IsNoTextReply(text) && text.Length >= pages[index].Markdown.Length / 2)
+            {
+                pages[index] = new DocumentPage(pages[index].Number, text.Trim(), sourceKind);
+            }
+        }
+
         await Task.WhenAll(needOcr.Select(async index =>
         {
             await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
             try
             {
+                var number = pages[index].Number;
+
+                // Reanudación: una página ya reconocida en una conversión anterior no se rasteriza ni va al motor, y no
+                // gasta presupuesto de tiempo (por eso se revisa antes).
+                if (checkpoint is not null && await TryGetCheckpointAsync(checkpoint, number, cancellationToken).ConfigureAwait(false) is { } saved)
+                {
+                    Apply(index, saved.Text, saved.Source);
+                    Interlocked.Increment(ref resumed);
+                    return;
+                }
+
                 // Presupuesto de tiempo: las páginas que aún no empiezan quedan sin OCR (las que están en curso terminan).
                 if (options.MaxOcrDuration is { } budget && System.Diagnostics.Stopwatch.GetElapsedTime(started) >= budget)
                 {
@@ -181,7 +212,6 @@ public sealed partial class PdfConverter : IDocumentConverter
                     return;
                 }
 
-                var number = pages[index].Number;
                 byte[]? image = null;
                 if (options.PdfRasterizer is { } rasterizer)
                 {
@@ -221,24 +251,47 @@ public sealed partial class PdfConverter : IDocumentConverter
                 var mediaType = MediaTypes.Detect(image);
                 string? text;
                 var sourceKind = PageTextSource.Ocr;
-                if (options.Ocr is not null && options.Ocr.Supports(mediaType))
+                using var pageLimit = options.OcrPageTimeout is { } pageTimeout && pageTimeout > TimeSpan.Zero
+                    ? CancellationTokenSource.CreateLinkedTokenSource(cancellationToken)
+                    : null;
+                pageLimit?.CancelAfter(options.OcrPageTimeout!.Value);
+                var pageToken = pageLimit?.Token ?? cancellationToken;
+                try
                 {
-                    text = (await context.OcrAsync(image, mediaType, cancellationToken).ConfigureAwait(false))?.Markdown;
-                }
-                else
-                {
-                    text = await context.DescribeImageAsync(image, mediaType, VisionModelOcr.DefaultInstructions, cancellationToken).ConfigureAwait(false);
-                    sourceKind = PageTextSource.Vision;
-                }
-
-                if (!string.IsNullOrWhiteSpace(text) && !VisionModelOcr.IsNoTextReply(text))
-                {
-                    // En modo Always se prefiere el OCR solo si aporta más texto que la extracción directa.
-                    if (text.Length >= pages[index].Markdown.Length / 2)
+                    if (options.Ocr is not null && options.Ocr.Supports(mediaType))
                     {
-                        pages[index] = new DocumentPage(number, text.Trim(), sourceKind);
+                        text = (await context.OcrAsync(image, mediaType, pageToken).ConfigureAwait(false))?.Markdown;
+                    }
+                    else
+                    {
+                        text = await context.DescribeImageAsync(image, mediaType, VisionModelOcr.DefaultInstructions, pageToken).ConfigureAwait(false);
+                        sourceKind = PageTextSource.Vision;
                     }
                 }
+                catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+                {
+                    // Una página que el motor no pudo leer (imagen dañada, proceso caído, tiempo por página agotado) no
+                    // bota el documento: las demás siguen y esta queda sin OCR, con un aviso.
+                    if (ex is OperationCanceledException && pageLimit is { IsCancellationRequested: true })
+                    {
+                        Interlocked.Increment(ref timedOut);
+                    }
+                    else
+                    {
+                        Interlocked.Increment(ref failed);
+                        Interlocked.CompareExchange(ref firstFailure, ex, null);
+                    }
+
+                    return;
+                }
+
+                Interlocked.Increment(ref recognized);
+                if (checkpoint is not null && text is not null)
+                {
+                    await SaveCheckpointAsync(checkpoint, number, new OcrCheckpointPage(text, sourceKind), cancellationToken).ConfigureAwait(false);
+                }
+
+                Apply(index, text, sourceKind);
             }
             finally
             {
@@ -247,9 +300,27 @@ public sealed partial class PdfConverter : IDocumentConverter
             }
         })).ConfigureAwait(false);
 
+        // Si ninguna página se pudo leer, el problema es del motor (no instalado, sin el idioma, sin credenciales...) y
+        // no de una página: se informa el error en vez de devolver un documento vacío.
+        if (firstFailure is not null && recognized + resumed == 0)
+        {
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(firstFailure).Throw();
+        }
+
         if (outOfTime > 0)
         {
             warnings.Add(string.Format(CultureInfo.CurrentCulture, Strings.Pdf_OcrTimeLimit, needOcr.Count - outOfTime, needOcr.Count, outOfTime, options.MaxOcrDuration));
+        }
+
+        if (failed > 0)
+        {
+            var message = firstFailure!.Message.ReplaceLineEndings(" ");
+            warnings.Add(string.Format(CultureInfo.CurrentCulture, Strings.Pdf_OcrPagesFailed, failed, message.Length > 200 ? message[..200] + "…" : message));
+        }
+
+        if (timedOut > 0)
+        {
+            warnings.Add(string.Format(CultureInfo.CurrentCulture, Strings.Pdf_OcrPageTimeLimit, timedOut, options.OcrPageTimeout));
         }
 
         if (notRasterized > missing)
@@ -262,6 +333,33 @@ public sealed partial class PdfConverter : IDocumentConverter
             warnings.Add(options.PdfRasterizer is null
                 ? string.Format(CultureInfo.CurrentCulture, Strings.Pdf_NoRasterizer, missing)
                 : string.Format(CultureInfo.CurrentCulture, Strings.Pdf_NotRasterized, missing));
+        }
+
+        return outOfTime;
+    }
+
+    /// <summary>El checkpoint es una ayuda: si falla al leer, la página se reconoce de nuevo.</summary>
+    private static async ValueTask<OcrCheckpointPage?> TryGetCheckpointAsync(IOcrCheckpoint checkpoint, int pageNumber, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await checkpoint.TryGetAsync(pageNumber, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Si falla al guardar, la conversión sigue (esa página se reconocerá otra vez al reanudar).</summary>
+    private static async ValueTask SaveCheckpointAsync(IOcrCheckpoint checkpoint, int pageNumber, OcrCheckpointPage page, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await checkpoint.SaveAsync(pageNumber, page, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
         }
     }
 

@@ -6,6 +6,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-04
+
+Resumable OCR. A long scanned PDF no longer loses its recognized pages when the conversion stops early (time budget,
+restart, cancellation or an error), and one bad page no longer fails the whole document.
+
+### Added
+- **OCR checkpoints:** `MarkdownConverterOptions.OcrCheckpoint` (`IOcrCheckpoint`) stores the OCR result of each PDF
+  page as it is recognized. Converting the same document again only recognizes the missing pages: stored pages are not
+  rasterized or sent to the engine and do not consume `MaxOcrDuration`. `FileOcrCheckpoint` keeps one JSON file per
+  page (atomic writes, a `key` to tie it to a file version and OCR configuration, `Count`, `Delete()`).
+- `DocumentConversionResult.OcrPagesPending`: pages left without OCR because `MaxOcrDuration` ran out, so the caller
+  can continue later (a time slice instead of a loss when several documents share the OCR capacity).
+- `MarkdownConverterOptions.OcrPageTimeout`: maximum time for the OCR (or vision) of one PDF page; the page is left
+  unread with a warning and the rest of the document continues.
+
+### Changed
+- PDF OCR: a page whose OCR fails no longer fails the whole conversion; the page is left unread, a warning reports how
+  many failed and the first error, and the other pages are kept. When no page at all can be read, the engine's error
+  is still thrown (a setup problem, not a bad page). Migration: check `result.Warnings` if you relied on the
+  exception to detect a partially read document.
+
 ## [1.1.1] - 2026-12-03
 
 ### Changed

@@ -1,1 +1,31 @@
 #nullable enable
+AiSdk.Documents.DocumentConversionResult.OcrPagesPending.get -> int
+AiSdk.Documents.DocumentConversionResult.OcrPagesPending.init -> void
+AiSdk.Documents.FileOcrCheckpoint
+AiSdk.Documents.FileOcrCheckpoint.Count.get -> int
+AiSdk.Documents.FileOcrCheckpoint.Delete() -> void
+AiSdk.Documents.FileOcrCheckpoint.DirectoryPath.get -> string!
+AiSdk.Documents.FileOcrCheckpoint.FileOcrCheckpoint(string! directory, string? key = null) -> void
+AiSdk.Documents.FileOcrCheckpoint.SaveAsync(int pageNumber, AiSdk.Documents.OcrCheckpointPage! page, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+AiSdk.Documents.FileOcrCheckpoint.TryGetAsync(int pageNumber, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<AiSdk.Documents.OcrCheckpointPage?>
+AiSdk.Documents.IOcrCheckpoint
+AiSdk.Documents.IOcrCheckpoint.SaveAsync(int pageNumber, AiSdk.Documents.OcrCheckpointPage! page, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+AiSdk.Documents.IOcrCheckpoint.TryGetAsync(int pageNumber, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<AiSdk.Documents.OcrCheckpointPage?>
+AiSdk.Documents.MarkdownConverterOptions.OcrCheckpoint.get -> AiSdk.Documents.IOcrCheckpoint?
+AiSdk.Documents.MarkdownConverterOptions.OcrCheckpoint.init -> void
+AiSdk.Documents.MarkdownConverterOptions.OcrPageTimeout.get -> System.TimeSpan?
+AiSdk.Documents.MarkdownConverterOptions.OcrPageTimeout.init -> void
+AiSdk.Documents.OcrCheckpointPage
+AiSdk.Documents.OcrCheckpointPage.<Clone>$() -> AiSdk.Documents.OcrCheckpointPage!
+AiSdk.Documents.OcrCheckpointPage.Deconstruct(out string! Text, out AiSdk.Documents.PageTextSource Source) -> void
+AiSdk.Documents.OcrCheckpointPage.Equals(AiSdk.Documents.OcrCheckpointPage? other) -> bool
+AiSdk.Documents.OcrCheckpointPage.OcrCheckpointPage(string! Text, AiSdk.Documents.PageTextSource Source = AiSdk.Documents.PageTextSource.Ocr) -> void
+AiSdk.Documents.OcrCheckpointPage.Source.get -> AiSdk.Documents.PageTextSource
+AiSdk.Documents.OcrCheckpointPage.Source.init -> void
+AiSdk.Documents.OcrCheckpointPage.Text.get -> string!
+AiSdk.Documents.OcrCheckpointPage.Text.init -> void
+override AiSdk.Documents.OcrCheckpointPage.Equals(object? obj) -> bool
+override AiSdk.Documents.OcrCheckpointPage.GetHashCode() -> int
+override AiSdk.Documents.OcrCheckpointPage.ToString() -> string!
+static AiSdk.Documents.OcrCheckpointPage.operator !=(AiSdk.Documents.OcrCheckpointPage? left, AiSdk.Documents.OcrCheckpointPage? right) -> bool
+static AiSdk.Documents.OcrCheckpointPage.operator ==(AiSdk.Documents.OcrCheckpointPage? left, AiSdk.Documents.OcrCheckpointPage? right) -> bool
