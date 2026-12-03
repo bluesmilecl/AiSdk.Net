@@ -34,6 +34,69 @@ public sealed class BedrockProviderOptions
 
     /// <summary>Clock used for signing (for tests).</summary>
     public Func<DateTimeOffset> Clock { get; set; } = () => DateTimeOffset.UtcNow;
+
+    /// <summary>
+    /// Gets or sets how prompt cache checkpoints (<c>cachePoint</c>) are added to Converse requests. Defaults to
+    /// <see cref="BedrockPromptCaching.Auto"/>: checkpoints after the tool definitions, after the system prompt and at the
+    /// end of the last two user turns, only on models that accept them (Claude 3.5 Haiku, 3.7 Sonnet and later; Amazon
+    /// Nova on the system prompt and messages). Cached input tokens cost a fraction of regular ones; the first write of
+    /// a prefix costs more (1.25x for 5 minutes), so caching pays off as soon as a prefix is reused. Can be overridden
+    /// per request with <see cref="BedrockOptions.Create"/>.
+    /// </summary>
+    public BedrockPromptCaching PromptCaching { get; set; } = BedrockPromptCaching.Auto;
+
+    /// <summary>
+    /// Gets or sets the lifetime of the cache checkpoints. <see cref="BedrockPromptCacheTtl.OneHour"/> (Claude 4.5 and
+    /// later on Bedrock) keeps entries across longer pauses but costs 2x to write; the default 5 minutes is refreshed
+    /// for free by every request that reads it.
+    /// </summary>
+    public BedrockPromptCacheTtl PromptCacheTtl { get; set; } = BedrockPromptCacheTtl.FiveMinutes;
+}
+
+/// <summary>How prompt cache checkpoints (<c>cachePoint</c>) are added to Bedrock Converse requests.</summary>
+public enum BedrockPromptCaching
+{
+    /// <summary>Adds checkpoints only on models known to support them (Claude, and Amazon Nova without tools).</summary>
+    Auto,
+
+    /// <summary>Always adds checkpoints after the tools, the system prompt and the last user turns.</summary>
+    Enabled,
+
+    /// <summary>Never adds checkpoints.</summary>
+    Disabled,
+}
+
+/// <summary>Lifetime of Bedrock prompt cache checkpoints.</summary>
+public enum BedrockPromptCacheTtl
+{
+    /// <summary>5 minutes (the default; the <c>ttl</c> field is omitted).</summary>
+    FiveMinutes,
+
+    /// <summary>1 hour (<c>"ttl": "1h"</c>); supported by Claude 4.5 and later models on Bedrock.</summary>
+    OneHour,
+}
+
+/// <summary>Typed builder of <see cref="ProviderOptions"/> for Amazon Bedrock.</summary>
+public static class BedrockOptions
+{
+    /// <summary>Creates per-request Bedrock options.</summary>
+    /// <param name="promptCaching">Overrides <see cref="BedrockProviderOptions.PromptCaching"/> for this request.</param>
+    /// <param name="promptCacheTtl">Overrides <see cref="BedrockProviderOptions.PromptCacheTtl"/> for this request.</param>
+    public static ProviderOptions Create(BedrockPromptCaching? promptCaching = null, BedrockPromptCacheTtl? promptCacheTtl = null)
+    {
+        var obj = new JsonObject();
+        if (promptCaching is { } caching)
+        {
+            obj[BedrockConverseLanguageModel.PromptCachingOption] = caching.ToString();
+        }
+
+        if (promptCacheTtl is { } ttl)
+        {
+            obj[BedrockConverseLanguageModel.PromptCacheTtlOption] = ttl.ToString();
+        }
+
+        return new ProviderOptions { ["bedrock"] = obj };
+    }
 }
 
 /// <summary>
@@ -73,6 +136,10 @@ public sealed class BedrockProvider : IProvider
     public IEmbeddingModel EmbeddingModel(string modelId) => Embedding(modelId);
 
     internal HttpClient Http => _options.HttpClient ?? ProviderHttp.DefaultClient;
+
+    internal BedrockPromptCaching PromptCaching => _options.PromptCaching;
+
+    internal BedrockPromptCacheTtl PromptCacheTtl => _options.PromptCacheTtl;
 
     internal string Region =>
         _options.Region

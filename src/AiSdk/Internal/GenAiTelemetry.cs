@@ -285,6 +285,7 @@ internal static class GenAiTelemetry
         {
             // Los desgloses solo se informan si el proveedor los da y no son cero.
             activity.SetTag("gen_ai.usage.cache_read.input_tokens", usage.CachedInputTokens is > 0 ? usage.CachedInputTokens : null);
+            activity.SetTag("gen_ai.usage.cache_creation.input_tokens", usage.CacheWriteInputTokens is > 0 ? usage.CacheWriteInputTokens : null);
             activity.SetTag("gen_ai.usage.reasoning.output_tokens", usage.ReasoningTokens is > 0 ? usage.ReasoningTokens : null);
         }
     }

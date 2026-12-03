@@ -181,7 +181,14 @@ public sealed record Usage
 
     public int? ReasoningTokens { get; init; }
 
+    /// <summary>Gets the input tokens read from the provider's prompt cache (included in <see cref="InputTokens"/>).</summary>
     public int? CachedInputTokens { get; init; }
+
+    /// <summary>
+    /// Gets the input tokens written to the provider's prompt cache by this call (included in <see cref="InputTokens"/>;
+    /// usually billed above the regular input rate).
+    /// </summary>
+    public int? CacheWriteInputTokens { get; init; }
 
     public int? TotalTokens => InputTokens is null && OutputTokens is null ? null : (InputTokens ?? 0) + (OutputTokens ?? 0);
 
@@ -191,6 +198,7 @@ public sealed record Usage
         OutputTokens = Add(a.OutputTokens, b.OutputTokens),
         ReasoningTokens = Add(a.ReasoningTokens, b.ReasoningTokens),
         CachedInputTokens = Add(a.CachedInputTokens, b.CachedInputTokens),
+        CacheWriteInputTokens = Add(a.CacheWriteInputTokens, b.CacheWriteInputTokens),
     };
 
     private static int? Add(int? x, int? y) => x is null && y is null ? null : (x ?? 0) + (y ?? 0);

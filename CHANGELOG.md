@@ -6,6 +6,29 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-03
+
+Prompt caching on Amazon Bedrock. Until now the Converse requests never carried a `cachePoint`, so Claude on Bedrock
+re-read (and billed) the whole prompt on every call: agent loops and long conversations paid full input price for the
+same tools, system prompt and history step after step.
+
+### Added
+- **Bedrock prompt caching, on by default:** `BedrockProviderOptions.PromptCaching` (`Auto` by default, `Enabled`,
+  `Disabled`) adds `cachePoint` checkpoints after the tool definitions, after the system prompt and at the end of the
+  last two user turns (at most 4, Bedrock's limit), in the order Bedrock evaluates the prefix. `Auto` only adds them on
+  models that accept them (Claude 3.5 Haiku, Claude 3.7 Sonnet and later; Amazon Nova on system and messages), since an
+  unsupported checkpoint is a `ValidationException`. `BedrockProviderOptions.PromptCacheTtl` (`FiveMinutes` or
+  `OneHour`) and per-request overrides with `BedrockOptions.Create(promptCaching, promptCacheTtl)`.
+- `Usage.CacheWriteInputTokens`: input tokens written to the prompt cache by the call (Bedrock and Anthropic), and the
+  `gen_ai.usage.cache_creation.input_tokens` span attribute.
+
+### Changed
+- Bedrock: `Usage.InputTokens` is the total input (Bedrock's `inputTokens` plus the tokens read from and written to the
+  cache), as with the other providers; `CachedInputTokens` and `CacheWriteInputTokens` are the cached parts. Migration:
+  to get the uncached input, subtract both.
+- Bedrock requests to Claude and Nova models now include `cachePoint` blocks. Migration: set
+  `PromptCaching = BedrockPromptCaching.Disabled` to send the previous request bodies.
+
 ## [1.0.0] - 2026-11-26
 
 First stable release. The public API is frozen and tracked with public API analyzers, and the project follows

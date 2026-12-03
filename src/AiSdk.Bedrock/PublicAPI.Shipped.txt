@@ -35,6 +35,14 @@ AiSdk.Bedrock.BedrockEmbeddingModel.EmbedAsync(System.Collections.Generic.IReadO
 AiSdk.Bedrock.BedrockEmbeddingModel.MaxEmbeddingsPerCall.get -> int?
 AiSdk.Bedrock.BedrockEmbeddingModel.ModelId.get -> string!
 AiSdk.Bedrock.BedrockEmbeddingModel.Provider.get -> string!
+AiSdk.Bedrock.BedrockOptions
+AiSdk.Bedrock.BedrockPromptCacheTtl
+AiSdk.Bedrock.BedrockPromptCacheTtl.FiveMinutes = 0 -> AiSdk.Bedrock.BedrockPromptCacheTtl
+AiSdk.Bedrock.BedrockPromptCacheTtl.OneHour = 1 -> AiSdk.Bedrock.BedrockPromptCacheTtl
+AiSdk.Bedrock.BedrockPromptCaching
+AiSdk.Bedrock.BedrockPromptCaching.Auto = 0 -> AiSdk.Bedrock.BedrockPromptCaching
+AiSdk.Bedrock.BedrockPromptCaching.Disabled = 2 -> AiSdk.Bedrock.BedrockPromptCaching
+AiSdk.Bedrock.BedrockPromptCaching.Enabled = 1 -> AiSdk.Bedrock.BedrockPromptCaching
 AiSdk.Bedrock.BedrockProvider
 AiSdk.Bedrock.BedrockProvider.BedrockProvider(AiSdk.Bedrock.BedrockProviderOptions? options = null) -> void
 AiSdk.Bedrock.BedrockProvider.BedrockProvider(System.Action<AiSdk.Bedrock.BedrockProviderOptions!>! configure) -> void
@@ -60,6 +68,10 @@ AiSdk.Bedrock.BedrockProviderOptions.HttpClient.get -> System.Net.Http.HttpClien
 AiSdk.Bedrock.BedrockProviderOptions.HttpClient.set -> void
 AiSdk.Bedrock.BedrockProviderOptions.Name.get -> string!
 AiSdk.Bedrock.BedrockProviderOptions.Name.set -> void
+AiSdk.Bedrock.BedrockProviderOptions.PromptCacheTtl.get -> AiSdk.Bedrock.BedrockPromptCacheTtl
+AiSdk.Bedrock.BedrockProviderOptions.PromptCacheTtl.set -> void
+AiSdk.Bedrock.BedrockProviderOptions.PromptCaching.get -> AiSdk.Bedrock.BedrockPromptCaching
+AiSdk.Bedrock.BedrockProviderOptions.PromptCaching.set -> void
 AiSdk.Bedrock.BedrockProviderOptions.Region.get -> string?
 AiSdk.Bedrock.BedrockProviderOptions.Region.set -> void
 const AiSdk.Bedrock.AwsEventStream.DefaultMaxMessageBytes = 16778240 -> int
@@ -81,4 +93,5 @@ static AiSdk.Bedrock.AwsEventStream.ReadAsync(System.IO.Stream! stream, System.T
 static AiSdk.Bedrock.AwsEventStreamMessage.operator !=(AiSdk.Bedrock.AwsEventStreamMessage? left, AiSdk.Bedrock.AwsEventStreamMessage? right) -> bool
 static AiSdk.Bedrock.AwsEventStreamMessage.operator ==(AiSdk.Bedrock.AwsEventStreamMessage? left, AiSdk.Bedrock.AwsEventStreamMessage? right) -> bool
 static AiSdk.Bedrock.AwsSigV4.Sign(System.Net.Http.HttpRequestMessage! request, System.ReadOnlySpan<byte> body, string! region, string! service, AiSdk.Bedrock.AwsCredentials! credentials, System.DateTimeOffset now) -> void
+static AiSdk.Bedrock.BedrockOptions.Create(AiSdk.Bedrock.BedrockPromptCaching? promptCaching = null, AiSdk.Bedrock.BedrockPromptCacheTtl? promptCacheTtl = null) -> AiSdk.ProviderOptions!
 static AiSdk.Bedrock.BedrockProvider.Default.get -> AiSdk.Bedrock.BedrockProvider!

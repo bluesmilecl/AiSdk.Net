@@ -79,6 +79,31 @@ var image = await Ai.GenerateImageAsync(new() { Model = GoogleProvider.Default.I
 Bedrock firma las peticiones con AWS SigV4 (o usa la API key de Bedrock) y lee el formato binario
 `event-stream` en streaming, sin depender del SDK de AWS.
 
+**El prompt caching en Bedrock** viene activado (`BedrockProviderOptions.PromptCaching = Auto`): las peticiones a
+Converse llevan checkpoints `cachePoint` después de las definiciones de herramientas, después del prompt de sistema y al
+final de los dos últimos turnos del usuario (como máximo 4, el límite de Bedrock), así los bucles de agentes y las
+conversaciones largas leen su prefijo desde la caché en vez de pagarlo de nuevo en cada paso. `Auto` solo los agrega en
+los modelos que los aceptan: Claude 3.5 Haiku, Claude 3.7 Sonnet y posteriores (herramientas, sistema y mensajes) y
+Amazon Nova (sistema y mensajes); los demás modelos, y los ARN de perfiles de inferencia de aplicación, no llevan
+ninguno, porque un checkpoint no admitido es un `ValidationException`.
+
+```csharp
+var claude = new BedrockProvider(o =>
+{
+    o.Region = "us-east-1";
+    o.PromptCacheTtl = BedrockPromptCacheTtl.OneHour;   // opcional: pausas de más de 5 minutos (Claude 4.5+, escritura al doble)
+}).Converse("us.anthropic.claude-sonnet-5-5");
+
+// Por petición: forzarlo en un ARN de perfil de inferencia o desactivarlo en una llamada puntual.
+var options = BedrockOptions.Create(promptCaching: BedrockPromptCaching.Enabled);
+```
+
+Revisa el ahorro en `result.Usage`: `CachedInputTokens` (leídos de la caché), `CacheWriteInputTokens` (escritos por
+esta llamada) e `InputTokens` (el total). Bedrock ignora un checkpoint cuyo prefijo no alcanza el mínimo del modelo
+(512 tokens en Claude 5.x, de 1.024 a 4.096 en modelos anteriores), así que los prompts cortos simplemente no se
+guardan. La primera escritura de un prefijo cuesta 1,25x (2x con la TTL de 1 hora) y las lecturas cerca de 0,1x: la
+caché se paga sola desde la segunda petición que reutiliza el prefijo.
+
 ## Imágenes, voz y transcripción
 
 ```csharp

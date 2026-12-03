@@ -79,6 +79,30 @@ var image = await Ai.GenerateImageAsync(new() { Model = GoogleProvider.Default.I
 Bedrock signs requests with AWS SigV4 (or uses the Bedrock API key) and reads the binary
 `event-stream` format when streaming, without depending on the AWS SDK.
 
+**Prompt caching on Bedrock** is on by default (`BedrockProviderOptions.PromptCaching = Auto`): Converse requests get
+`cachePoint` checkpoints after the tool definitions, after the system prompt and at the end of the last two user turns
+(at most 4, the Bedrock limit), so agent loops and long conversations read their prefix from the cache instead of
+paying for it again on every step. `Auto` only adds them on models that accept them: Claude 3.5 Haiku, Claude 3.7
+Sonnet and later (tools, system and messages) and Amazon Nova (system and messages); other models, and application
+inference profile ARNs, get none, since an unsupported checkpoint is a `ValidationException`.
+
+```csharp
+var claude = new BedrockProvider(o =>
+{
+    o.Region = "us-east-1";
+    o.PromptCacheTtl = BedrockPromptCacheTtl.OneHour;   // optional: pauses longer than 5 minutes (Claude 4.5+, 2x write cost)
+}).Converse("us.anthropic.claude-sonnet-5-5");
+
+// Per request: force it on an inference profile ARN, or turn it off for a one-off call.
+var options = BedrockOptions.Create(promptCaching: BedrockPromptCaching.Enabled);
+```
+
+Check the savings in `result.Usage`: `CachedInputTokens` (read from the cache), `CacheWriteInputTokens` (written by
+this call) and `InputTokens` (the total). Bedrock ignores a checkpoint whose prefix is below the model's minimum
+(512 tokens on Claude 5.x, 1,024 to 4,096 on older models), so short prompts are simply not cached. The first write of a
+prefix costs 1.25x (2x with the 1-hour TTL) and reads cost about 0.1x, so caching pays off from the second request
+that reuses the prefix.
+
 ## Images, speech and transcription
 
 ```csharp

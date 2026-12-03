@@ -1875,6 +1875,8 @@ AiSdk.Usage
 AiSdk.Usage.<Clone>$() -> AiSdk.Usage!
 AiSdk.Usage.CachedInputTokens.get -> int?
 AiSdk.Usage.CachedInputTokens.init -> void
+AiSdk.Usage.CacheWriteInputTokens.get -> int?
+AiSdk.Usage.CacheWriteInputTokens.init -> void
 AiSdk.Usage.Equals(AiSdk.Usage? other) -> bool
 AiSdk.Usage.InputTokens.get -> int?
 AiSdk.Usage.InputTokens.init -> void

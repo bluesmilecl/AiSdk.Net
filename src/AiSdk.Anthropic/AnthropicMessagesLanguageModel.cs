@@ -781,6 +781,7 @@ public sealed class AnthropicMessagesLanguageModel : ILanguageModel, ITokenCount
             InputTokens = input is null ? null : input + (cacheRead ?? 0) + (cacheWrite ?? 0),
             OutputTokens = (int?)u["output_tokens"],
             CachedInputTokens = cacheRead,
+            CacheWriteInputTokens = cacheWrite,
         };
     }
 

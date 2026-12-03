@@ -14,6 +14,15 @@ public sealed class BedrockConverseLanguageModel : ILanguageModel
     public const string SignatureKey = "bedrock.signature";
     public const string RedactedContentKey = "bedrock.redactedContent";
 
+    /// <summary>Key of <c>ProviderOptions["bedrock"]</c> that overrides the prompt caching mode for one request.</summary>
+    internal const string PromptCachingOption = "promptCaching";
+
+    /// <summary>Key of <c>ProviderOptions["bedrock"]</c> that overrides the prompt cache lifetime for one request.</summary>
+    internal const string PromptCacheTtlOption = "promptCacheTtl";
+
+    /// <summary>Maximum number of cache checkpoints per Converse request.</summary>
+    private const int MaxCachePoints = 4;
+
     private readonly BedrockProvider _provider;
 
     internal BedrockConverseLanguageModel(string modelId, BedrockProvider provider)
@@ -28,7 +37,7 @@ public sealed class BedrockConverseLanguageModel : ILanguageModel
 
     public async Task<LanguageModelResult> GenerateAsync(LanguageModelRequest request, CancellationToken cancellationToken = default)
     {
-        var (body, warnings) = BuildBody(request);
+        var (body, warnings) = BuildBody(request, ModelId, _provider.PromptCaching, _provider.PromptCacheTtl);
         using var http = await _provider.CreateRequestAsync(_provider.ModelUrl(ModelId, "converse"), body, stream: false, cancellationToken).ConfigureAwait(false);
         using var response = await ProviderHttp.SendAsync(_provider.Http, http, stream: false, cancellationToken).ConfigureAwait(false);
         var json = await ProviderHttp.ReadJsonAsync(response, cancellationToken).ConfigureAwait(false);
@@ -37,7 +46,7 @@ public sealed class BedrockConverseLanguageModel : ILanguageModel
 
     public async IAsyncEnumerable<StreamPart> StreamAsync(LanguageModelRequest request, [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
-        var (body, _) = BuildBody(request);
+        var (body, _) = BuildBody(request, ModelId, _provider.PromptCaching, _provider.PromptCacheTtl);
         using var http = await _provider.CreateRequestAsync(_provider.ModelUrl(ModelId, "converse-stream"), body, stream: true, cancellationToken).ConfigureAwait(false);
         using var response = await ProviderHttp.SendAsync(_provider.Http, http, stream: true, cancellationToken).ConfigureAwait(false);
         await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
@@ -148,7 +157,11 @@ public sealed class BedrockConverseLanguageModel : ILanguageModel
     // Petición
     // ------------------------------------------------------------------
 
-    internal static (JsonObject Body, List<string> Warnings) BuildBody(LanguageModelRequest request)
+    internal static (JsonObject Body, List<string> Warnings) BuildBody(
+        LanguageModelRequest request,
+        string modelId = "",
+        BedrockPromptCaching caching = BedrockPromptCaching.Disabled,
+        BedrockPromptCacheTtl cacheTtl = BedrockPromptCacheTtl.FiveMinutes)
     {
         var warnings = new List<string>();
         var body = new JsonObject { ["messages"] = ConvertMessages(request.Messages) };
@@ -244,8 +257,120 @@ public sealed class BedrockConverseLanguageModel : ILanguageModel
             body["toolConfig"] = toolConfig;
         }
 
-        JsonUtil.DeepMerge(body, request.ProviderOptions?.For("bedrock"));
+        // Las opciones propias de prompt caching no van al cuerpo: el resto de ProviderOptions["bedrock"] sí.
+        var extra = request.ProviderOptions?.For("bedrock")?.DeepClone().AsObject();
+        if (extra?[PromptCachingOption] is JsonValue cachingValue && Enum.TryParse<BedrockPromptCaching>((string?)cachingValue, ignoreCase: true, out var requestCaching))
+        {
+            caching = requestCaching;
+        }
+
+        if (extra?[PromptCacheTtlOption] is JsonValue ttlValue && Enum.TryParse<BedrockPromptCacheTtl>((string?)ttlValue, ignoreCase: true, out var requestTtl))
+        {
+            cacheTtl = requestTtl;
+        }
+
+        extra?.Remove(PromptCachingOption);
+        extra?.Remove(PromptCacheTtlOption);
+        AddCachePoints(body, CacheTargetsFor(modelId, caching), cacheTtl);
+        JsonUtil.DeepMerge(body, extra);
         return (body, warnings);
+    }
+
+    /// <summary>Sections of a Converse request that accept a <c>cachePoint</c> for a model.</summary>
+    [Flags]
+    internal enum CacheTargets
+    {
+        None = 0,
+        Tools = 1,
+        System = 2,
+        Messages = 4,
+
+        /// <summary>The model accepts <c>"ttl": "1h"</c>.</summary>
+        LongTtl = 8,
+        All = Tools | System | Messages | LongTtl,
+    }
+
+    /// <summary>
+    /// Where checkpoints go for <paramref name="modelId"/> (also an inference profile such as <c>us.anthropic.…</c> or
+    /// a foundation model ARN). With <see cref="BedrockPromptCaching.Auto"/>, only models that accept them: an
+    /// unsupported field returns a <c>ValidationException</c>.
+    /// </summary>
+    internal static CacheTargets CacheTargetsFor(string modelId, BedrockPromptCaching caching)
+    {
+        if (caching == BedrockPromptCaching.Disabled)
+        {
+            return CacheTargets.None;
+        }
+
+        if (caching == BedrockPromptCaching.Enabled)
+        {
+            return CacheTargets.All;
+        }
+
+        var id = modelId.ToUpperInvariant();
+        if (id.Contains("ANTHROPIC.CLAUDE", StringComparison.Ordinal))
+        {
+            // Claude 3 (Haiku, Sonnet, Opus), Claude 3.5 Sonnet, Claude 2 and Instant do not support prompt caching on Bedrock.
+            string[] legacy = ["CLAUDE-INSTANT", "CLAUDE-V2", "CLAUDE-3-HAIKU", "CLAUDE-3-SONNET", "CLAUDE-3-OPUS", "CLAUDE-3-5-SONNET"];
+            return legacy.Any(l => id.Contains("ANTHROPIC." + l, StringComparison.Ordinal)) ? CacheTargets.None : CacheTargets.All;
+        }
+
+        // Amazon Nova: checkpoints in system and messages (not in tools) and only the 5-minute TTL.
+        return id.Contains("AMAZON.NOVA", StringComparison.Ordinal) ? CacheTargets.System | CacheTargets.Messages : CacheTargets.None;
+    }
+
+    /// <summary>
+    /// Adds up to <see cref="MaxCachePoints"/> checkpoints, in the order Bedrock evaluates the prefix
+    /// (<c>tools</c> → <c>system</c> → <c>messages</c>): after the tool definitions, after the system prompt, at the end of
+    /// the last user turn (the next request reads the whole conversation so far) and at the end of the previous user
+    /// turn (it guarantees a read even when the last turn added many blocks; Bedrock only looks ~20 blocks back from a
+    /// checkpoint). A checkpoint whose prefix is below the model's minimum (512 to 4,096 tokens) is ignored by Bedrock.
+    /// </summary>
+    private static void AddCachePoints(JsonObject body, CacheTargets targets, BedrockPromptCacheTtl ttl)
+    {
+        if (targets == CacheTargets.None)
+        {
+            return;
+        }
+
+        var longTtl = ttl == BedrockPromptCacheTtl.OneHour && targets.HasFlag(CacheTargets.LongTtl);
+        JsonObject CachePoint()
+        {
+            var point = new JsonObject { ["type"] = "default" };
+            if (longTtl)
+            {
+                point["ttl"] = "1h";
+            }
+
+            return new JsonObject { ["cachePoint"] = point };
+        }
+
+        var used = 0;
+        if (targets.HasFlag(CacheTargets.Tools) && body["toolConfig"]?["tools"] is JsonArray { Count: > 0 } tools)
+        {
+            tools.Add(CachePoint());
+            used++;
+        }
+
+        if (targets.HasFlag(CacheTargets.System) && body["system"] is JsonArray { Count: > 0 } system)
+        {
+            system.Add(CachePoint());
+            used++;
+        }
+
+        if (targets.HasFlag(CacheTargets.Messages) && body["messages"] is JsonArray messages)
+        {
+            // El último turno del usuario y el anterior (o solo el último si no quedan checkpoints).
+            var userTurns = messages.OfType<JsonObject>()
+                .Where(m => (string?)m["role"] == "user" && m["content"] is JsonArray { Count: > 0 })
+                .Reverse()
+                .Take(Math.Min(2, MaxCachePoints - used))
+                .ToList();
+            foreach (var turn in userTurns)
+            {
+                ((JsonArray)turn["content"]!).Add(CachePoint());
+            }
+        }
     }
 
     private static JsonArray ConvertMessages(IReadOnlyList<ModelMessage> messages)
@@ -428,12 +553,23 @@ public sealed class BedrockConverseLanguageModel : ILanguageModel
         return metadata.Count > 0 ? metadata : null;
     }
 
-    private static Usage ParseUsage(JsonObject u) => new()
+    /// <summary>
+    /// With prompt caching, Bedrock's <c>inputTokens</c> only counts the tokens not read from or written to the cache:
+    /// <see cref="Usage.InputTokens"/> is the total (as with the other providers) and the cache parts go apart.
+    /// </summary>
+    private static Usage ParseUsage(JsonObject u)
     {
-        InputTokens = (int?)u["inputTokens"],
-        OutputTokens = (int?)u["outputTokens"],
-        CachedInputTokens = (int?)u["cacheReadInputTokens"],
-    };
+        var input = (int?)u["inputTokens"];
+        var cacheRead = (int?)u["cacheReadInputTokens"];
+        var cacheWrite = (int?)u["cacheWriteInputTokens"];
+        return new Usage
+        {
+            InputTokens = input is null && cacheRead is null && cacheWrite is null ? null : (input ?? 0) + (cacheRead ?? 0) + (cacheWrite ?? 0),
+            OutputTokens = (int?)u["outputTokens"],
+            CachedInputTokens = cacheRead,
+            CacheWriteInputTokens = cacheWrite,
+        };
+    }
 
     private static FinishReason MapStopReason(string? reason) => reason switch
     {
