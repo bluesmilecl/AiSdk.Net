@@ -89,6 +89,8 @@ AiSdk.Documents.DocumentConversionResult.Markdown.get -> string!
 AiSdk.Documents.DocumentConversionResult.Markdown.init -> void
 AiSdk.Documents.DocumentConversionResult.MediaType.get -> string!
 AiSdk.Documents.DocumentConversionResult.MediaType.init -> void
+AiSdk.Documents.DocumentConversionResult.OcrPagesPending.get -> int
+AiSdk.Documents.DocumentConversionResult.OcrPagesPending.init -> void
 AiSdk.Documents.DocumentConversionResult.Pages.get -> System.Collections.Generic.IReadOnlyList<AiSdk.Documents.DocumentPage!>!
 AiSdk.Documents.DocumentConversionResult.Pages.init -> void
 AiSdk.Documents.DocumentConversionResult.Title.get -> string?
@@ -166,6 +168,13 @@ AiSdk.Documents.ExternalProcessRunner.ExternalProcessRunner(AiSdk.Documents.Exte
 AiSdk.Documents.ExternalProcessRunner.Options.get -> AiSdk.Documents.ExternalProcessOptions!
 AiSdk.Documents.ExternalProcessRunner.RunAsync(string! executable, System.Collections.Generic.IReadOnlyList<string!>! arguments, byte[]? input = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<AiSdk.Documents.ExternalProcess.Result!>!
 AiSdk.Documents.ExternalProcessRunnerExtensions
+AiSdk.Documents.FileOcrCheckpoint
+AiSdk.Documents.FileOcrCheckpoint.Count.get -> int
+AiSdk.Documents.FileOcrCheckpoint.Delete() -> void
+AiSdk.Documents.FileOcrCheckpoint.DirectoryPath.get -> string!
+AiSdk.Documents.FileOcrCheckpoint.FileOcrCheckpoint(string! directory, string? key = null) -> void
+AiSdk.Documents.FileOcrCheckpoint.SaveAsync(int pageNumber, AiSdk.Documents.OcrCheckpointPage! page, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+AiSdk.Documents.FileOcrCheckpoint.TryGetAsync(int pageNumber, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<AiSdk.Documents.OcrCheckpointPage?>
 AiSdk.Documents.Generation.CellAlign
 AiSdk.Documents.Generation.CellAlign.Center = 1 -> AiSdk.Documents.Generation.CellAlign
 AiSdk.Documents.Generation.CellAlign.Left = 0 -> AiSdk.Documents.Generation.CellAlign
@@ -381,6 +390,9 @@ AiSdk.Documents.IDocumentConverter.ConvertAsync(AiSdk.Documents.DocumentSource! 
 AiSdk.Documents.IExternalProcessRunner
 AiSdk.Documents.IExternalProcessRunner.Exists(string! executable) -> bool
 AiSdk.Documents.IExternalProcessRunner.RunAsync(string! executable, System.Collections.Generic.IReadOnlyList<string!>! arguments, byte[]? input = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<AiSdk.Documents.ExternalProcess.Result!>!
+AiSdk.Documents.IOcrCheckpoint
+AiSdk.Documents.IOcrCheckpoint.SaveAsync(int pageNumber, AiSdk.Documents.OcrCheckpointPage! page, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+AiSdk.Documents.IOcrCheckpoint.TryGetAsync(int pageNumber, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<AiSdk.Documents.OcrCheckpointPage?>
 AiSdk.Documents.IPdfRasterizer
 AiSdk.Documents.IPdfRasterizer.RenderAsync(byte[]! pdf, System.Collections.Generic.IReadOnlyList<int>! pages, int dpi = 200, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyDictionary<int, byte[]!>!>!
 AiSdk.Documents.IPdfRasterizer.RenderFileAsync(string! path, System.Collections.Generic.IReadOnlyList<int>! pages, int dpi = 200, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyDictionary<int, byte[]!>!>!
@@ -434,6 +446,10 @@ AiSdk.Documents.MarkdownConverterOptions.MinEmbeddedImageBytes.get -> int
 AiSdk.Documents.MarkdownConverterOptions.MinEmbeddedImageBytes.init -> void
 AiSdk.Documents.MarkdownConverterOptions.Ocr.get -> AiSdk.IOcrEngine?
 AiSdk.Documents.MarkdownConverterOptions.Ocr.init -> void
+AiSdk.Documents.MarkdownConverterOptions.OcrCheckpoint.get -> AiSdk.Documents.IOcrCheckpoint?
+AiSdk.Documents.MarkdownConverterOptions.OcrCheckpoint.init -> void
+AiSdk.Documents.MarkdownConverterOptions.OcrPageTimeout.get -> System.TimeSpan?
+AiSdk.Documents.MarkdownConverterOptions.OcrPageTimeout.init -> void
 AiSdk.Documents.MarkdownConverterOptions.PdfMinCharsPerPage.get -> int
 AiSdk.Documents.MarkdownConverterOptions.PdfMinCharsPerPage.init -> void
 AiSdk.Documents.MarkdownConverterOptions.PdfOcr.get -> AiSdk.Documents.PdfOcrMode
@@ -462,6 +478,15 @@ AiSdk.Documents.NativeAttachments.Images = 1 -> AiSdk.Documents.NativeAttachment
 AiSdk.Documents.NativeAttachments.None = 0 -> AiSdk.Documents.NativeAttachments
 AiSdk.Documents.NativeAttachments.Pdf = 2 -> AiSdk.Documents.NativeAttachments
 AiSdk.Documents.NativeAttachments.Video = 8 -> AiSdk.Documents.NativeAttachments
+AiSdk.Documents.OcrCheckpointPage
+AiSdk.Documents.OcrCheckpointPage.<Clone>$() -> AiSdk.Documents.OcrCheckpointPage!
+AiSdk.Documents.OcrCheckpointPage.Deconstruct(out string! Text, out AiSdk.Documents.PageTextSource Source) -> void
+AiSdk.Documents.OcrCheckpointPage.Equals(AiSdk.Documents.OcrCheckpointPage? other) -> bool
+AiSdk.Documents.OcrCheckpointPage.OcrCheckpointPage(string! Text, AiSdk.Documents.PageTextSource Source = AiSdk.Documents.PageTextSource.Ocr) -> void
+AiSdk.Documents.OcrCheckpointPage.Source.get -> AiSdk.Documents.PageTextSource
+AiSdk.Documents.OcrCheckpointPage.Source.init -> void
+AiSdk.Documents.OcrCheckpointPage.Text.get -> string!
+AiSdk.Documents.OcrCheckpointPage.Text.init -> void
 AiSdk.Documents.PageTextSource
 AiSdk.Documents.PageTextSource.Ocr = 1 -> AiSdk.Documents.PageTextSource
 AiSdk.Documents.PageTextSource.Text = 0 -> AiSdk.Documents.PageTextSource
@@ -598,6 +623,9 @@ override AiSdk.Documents.Generation.TableModel.ToString() -> string!
 override AiSdk.Documents.Generation.TextRun.Equals(object? obj) -> bool
 override AiSdk.Documents.Generation.TextRun.GetHashCode() -> int
 override AiSdk.Documents.Generation.TextRun.ToString() -> string!
+override AiSdk.Documents.OcrCheckpointPage.Equals(object? obj) -> bool
+override AiSdk.Documents.OcrCheckpointPage.GetHashCode() -> int
+override AiSdk.Documents.OcrCheckpointPage.ToString() -> string!
 override AiSdk.Documents.UrlDownloadResult.Equals(object? obj) -> bool
 override AiSdk.Documents.UrlDownloadResult.GetHashCode() -> int
 override AiSdk.Documents.UrlDownloadResult.ToString() -> string!
@@ -689,6 +717,8 @@ static AiSdk.Documents.MediaTypes.IsAudio(string! mediaType) -> bool
 static AiSdk.Documents.MediaTypes.IsImage(string! mediaType) -> bool
 static AiSdk.Documents.MediaTypes.IsVideo(string! mediaType) -> bool
 static AiSdk.Documents.MediaTypes.Normalize(string! mediaType) -> string!
+static AiSdk.Documents.OcrCheckpointPage.operator !=(AiSdk.Documents.OcrCheckpointPage? left, AiSdk.Documents.OcrCheckpointPage? right) -> bool
+static AiSdk.Documents.OcrCheckpointPage.operator ==(AiSdk.Documents.OcrCheckpointPage? left, AiSdk.Documents.OcrCheckpointPage? right) -> bool
 static AiSdk.Documents.PdftoppmRasterizer.TryCreate(string! executable = "pdftoppm", AiSdk.Documents.IExternalProcessRunner? runner = null) -> AiSdk.Documents.PdftoppmRasterizer?
 static AiSdk.Documents.UrlDownloader.DownloadAsync(System.Uri! url, AiSdk.Documents.UrlDownloadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<AiSdk.Documents.UrlDownloadResult!>!
 static AiSdk.Documents.UrlDownloader.IsPublicAddress(System.Net.IPAddress! address) -> bool

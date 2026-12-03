@@ -11,7 +11,7 @@
 | Providers | `AnthropicProvider.Default.Messages("claude-opus-5-5")`, `OpenAIProvider.Default.Responses("gpt-5")`, `GoogleProvider.Default.Gemini(...)` |
 | Fallback | `model.WithFallback(other)` |
 | RAG | `InMemoryVectorStore`, `PgVectorStore`, `VectorDataStore`; `store.AsTool(topK, filter, hybrid)` |
-| Documents to Markdown | `new MarkdownConverter(new() { Ocr = new TesseractOcr() }).ConvertFileAsync(path)` |
+| Documents to Markdown | `new MarkdownConverter(new() { Ocr = new TesseractOcr() }).ConvertFileAsync(path)`; long scanned PDFs: `OcrCheckpoint = new FileOcrCheckpoint(dir, key)` + `MaxOcrDuration` and convert again while `result.OcrPagesPending > 0` (resumes, no page is recognized twice) |
 | External tools (sandbox, clean env) | `ExternalProcess.Runner = new ExternalProcessRunner(new() { Wrapper = "...", AllowedEnvironmentVariables = ExternalProcessOptions.CommonEnvironmentVariables })` |
 | Word/PDF/Excel | `DocumentGenerator.ToDocx/ToPdf(markdown)`, `new SpreadsheetBuilder().AddSheet(...)`, `DocumentTools.Create(...)` |
 | Artifacts | `ArtifactTools.Create(store)`, `app.MapArtifacts()` |
