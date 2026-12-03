@@ -79,8 +79,8 @@ var image = await Ai.GenerateImageAsync(new() { Model = GoogleProvider.Default.I
 Bedrock signs requests with AWS SigV4 (or uses the Bedrock API key) and reads the binary
 `event-stream` format when streaming, without depending on the AWS SDK.
 
-**Prompt caching on Bedrock** is on by default (`BedrockProviderOptions.PromptCaching = Auto`): Converse requests get
-`cachePoint` checkpoints after the tool definitions, after the system prompt and at the end of the last two user turns
+**Prompt caching on Bedrock** is opt-in: with `BedrockProviderOptions.PromptCaching = BedrockPromptCaching.Auto`,
+Converse requests get `cachePoint` checkpoints after the tool definitions, after the system prompt and at the end of the last two user turns
 (at most 4, the Bedrock limit), so agent loops and long conversations read their prefix from the cache instead of
 paying for it again on every step. `Auto` only adds them on models that accept them: Claude 3.5 Haiku, Claude 3.7
 Sonnet and later (tools, system and messages) and Amazon Nova (system and messages); other models, and application
@@ -90,10 +90,11 @@ inference profile ARNs, get none, since an unsupported checkpoint is a `Validati
 var claude = new BedrockProvider(o =>
 {
     o.Region = "us-east-1";
+    o.PromptCaching = BedrockPromptCaching.Auto;        // turns it on for the models that accept it
     o.PromptCacheTtl = BedrockPromptCacheTtl.OneHour;   // optional: pauses longer than 5 minutes (Claude 4.5+, 2x write cost)
 }).Converse("us.anthropic.claude-sonnet-5-5");
 
-// Per request: force it on an inference profile ARN, or turn it off for a one-off call.
+// Per request: turn it on (or off) for one call, or force it on an inference profile ARN.
 var options = BedrockOptions.Create(promptCaching: BedrockPromptCaching.Enabled);
 ```
 

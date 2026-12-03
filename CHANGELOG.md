@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-03
+
+### Changed
+- **Bedrock prompt caching is opt-in:** `BedrockProviderOptions.PromptCaching` now defaults to `Disabled`, so requests
+  are the same as in 1.0 for everyone who does not ask for it. Turn it on with
+  `PromptCaching = BedrockPromptCaching.Auto` (checkpoints only on models that accept them) or per request with
+  `BedrockOptions.Create(BedrockPromptCaching.Auto)`. Migration from 1.1.0: set `Auto` to keep caching on.
+
 ## [1.1.0] - 2026-12-03
 
 Prompt caching on Amazon Bedrock. Until now the Converse requests never carried a `cachePoint`, so Claude on Bedrock
@@ -13,8 +21,8 @@ re-read (and billed) the whole prompt on every call: agent loops and long conver
 same tools, system prompt and history step after step.
 
 ### Added
-- **Bedrock prompt caching, on by default:** `BedrockProviderOptions.PromptCaching` (`Auto` by default, `Enabled`,
-  `Disabled`) adds `cachePoint` checkpoints after the tool definitions, after the system prompt and at the end of the
+- **Bedrock prompt caching:** `BedrockProviderOptions.PromptCaching` (`Auto` by default in 1.1.0, opt-in from 1.1.1;
+  `Enabled`, `Disabled`) adds `cachePoint` checkpoints after the tool definitions, after the system prompt and at the end of the
   last two user turns (at most 4, Bedrock's limit), in the order Bedrock evaluates the prefix. `Auto` only adds them on
   models that accept them (Claude 3.5 Haiku, Claude 3.7 Sonnet and later; Amazon Nova on system and messages), since an
   unsupported checkpoint is a `ValidationException`. `BedrockProviderOptions.PromptCacheTtl` (`FiveMinutes` or

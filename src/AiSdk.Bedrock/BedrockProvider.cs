@@ -36,14 +36,15 @@ public sealed class BedrockProviderOptions
     public Func<DateTimeOffset> Clock { get; set; } = () => DateTimeOffset.UtcNow;
 
     /// <summary>
-    /// Gets or sets how prompt cache checkpoints (<c>cachePoint</c>) are added to Converse requests. Defaults to
-    /// <see cref="BedrockPromptCaching.Auto"/>: checkpoints after the tool definitions, after the system prompt and at the
-    /// end of the last two user turns, only on models that accept them (Claude 3.5 Haiku, 3.7 Sonnet and later; Amazon
-    /// Nova on the system prompt and messages). Cached input tokens cost a fraction of regular ones; the first write of
-    /// a prefix costs more (1.25x for 5 minutes), so caching pays off as soon as a prefix is reused. Can be overridden
-    /// per request with <see cref="BedrockOptions.Create"/>.
+    /// Gets or sets how prompt cache checkpoints (<c>cachePoint</c>) are added to Converse requests. Opt-in: defaults to
+    /// <see cref="BedrockPromptCaching.Disabled"/> (the request bodies of 1.0). Set <see cref="BedrockPromptCaching.Auto"/>
+    /// to add checkpoints after the tool definitions, after the system prompt and at the end of the last two user turns,
+    /// only on models that accept them (Claude 3.5 Haiku, 3.7 Sonnet and later; Amazon Nova on the system prompt and
+    /// messages). Cached input tokens cost a fraction of regular ones; the first write of a prefix costs more (1.25x for
+    /// 5 minutes), so caching pays off as soon as a prefix is reused, as in agent loops. Can be overridden per request
+    /// with <see cref="BedrockOptions.Create"/>.
     /// </summary>
-    public BedrockPromptCaching PromptCaching { get; set; } = BedrockPromptCaching.Auto;
+    public BedrockPromptCaching PromptCaching { get; set; } = BedrockPromptCaching.Disabled;
 
     /// <summary>
     /// Gets or sets the lifetime of the cache checkpoints. <see cref="BedrockPromptCacheTtl.OneHour"/> (Claude 4.5 and
@@ -56,13 +57,16 @@ public sealed class BedrockProviderOptions
 /// <summary>How prompt cache checkpoints (<c>cachePoint</c>) are added to Bedrock Converse requests.</summary>
 public enum BedrockPromptCaching
 {
-    /// <summary>Adds checkpoints only on models known to support them (Claude, and Amazon Nova without tools).</summary>
+    /// <summary>
+    /// Adds checkpoints only on models known to support them (Claude, and Amazon Nova without tools); other models,
+    /// where a checkpoint would be a <c>ValidationException</c>, are left untouched. The recommended way to enable it.
+    /// </summary>
     Auto,
 
     /// <summary>Always adds checkpoints after the tools, the system prompt and the last user turns.</summary>
     Enabled,
 
-    /// <summary>Never adds checkpoints.</summary>
+    /// <summary>Never adds checkpoints (the default).</summary>
     Disabled,
 }
 

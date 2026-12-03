@@ -14,7 +14,7 @@ public class BedrockPromptCachingTests
     private static (BedrockProvider, FakeHandler) Create(Action<BedrockProviderOptions>? configure = null)
     {
         var handler = new FakeHandler();
-        var options = new BedrockProviderOptions { Region = "us-east-1", ApiKey = "k", HttpClient = new HttpClient(handler) };
+        var options = new BedrockProviderOptions { Region = "us-east-1", ApiKey = "k", HttpClient = new HttpClient(handler), PromptCaching = BedrockPromptCaching.Auto };
         configure?.Invoke(options);
         return (new BedrockProvider(options), handler);
     }
@@ -45,7 +45,18 @@ public class BedrockPromptCachingTests
     }
 
     [Fact]
-    public async Task ClaudeCachesToolsSystemAndTheLastTwoUserTurnsByDefault()
+    public async Task PromptCachingIsOptInSoTheDefaultRequestIsUnchanged()
+    {
+        var handler = new FakeHandler();
+        var bedrock = new BedrockProvider(new BedrockProviderOptions { Region = "us-east-1", ApiKey = "k", HttpClient = new HttpClient(handler) });
+        Assert.Equal(BedrockPromptCaching.Disabled, new BedrockProviderOptions().PromptCaching);
+        var (body, result) = await SendAsync(bedrock, handler, "us.anthropic.claude-sonnet-5-5", Conversation());
+        Assert.Equal(0, CountCachePoints(body));
+        Assert.Equal(2310, result.Usage.InputTokens); // el uso de caché se lee igual (p. ej. caché automática del modelo)
+    }
+
+    [Fact]
+    public async Task ClaudeCachesToolsSystemAndTheLastTwoUserTurnsWhenEnabled()
     {
         var (bedrock, handler) = Create();
         var (body, result) = await SendAsync(bedrock, handler, "us.anthropic.claude-sonnet-5-5", Conversation());
@@ -147,7 +158,7 @@ public class BedrockPromptCachingTests
         Assert.Equal(0, CountCachePoints((await SendAsync(disabled, disabledHandler, "us.anthropic.claude-sonnet-5-5", Conversation())).Body));
 
         // Por petición: se activa en un perfil de inferencia de aplicación (Auto no reconoce el modelo detrás del ARN).
-        var (bedrock, handler) = Create();
+        var (bedrock, handler) = Create(o => o.PromptCaching = BedrockPromptCaching.Disabled);
         var forced = (await SendAsync(bedrock, handler, "arn:aws:bedrock:us-east-1:123456789012:application-inference-profile/abc123",
             Conversation(BedrockOptions.Create(BedrockPromptCaching.Enabled, BedrockPromptCacheTtl.OneHour)))).Body;
         Assert.Equal(4, CountCachePoints(forced));
@@ -155,8 +166,9 @@ public class BedrockPromptCachingTests
         Assert.Null(forced["promptCaching"]); // las opciones de caché no viajan en el cuerpo
         Assert.Null(forced["promptCacheTtl"]);
 
-        // Y se desactiva en una petición puntual aunque el modelo lo admita.
-        var off = (await SendAsync(bedrock, handler, "us.anthropic.claude-sonnet-5-5", Conversation(BedrockOptions.Create(BedrockPromptCaching.Disabled)))).Body;
+        // Y se desactiva en una petición puntual aunque el proveedor lo tenga activado.
+        var (enabled, enabledHandler) = Create();
+        var off = (await SendAsync(enabled, enabledHandler, "us.anthropic.claude-sonnet-5-5", Conversation(BedrockOptions.Create(BedrockPromptCaching.Disabled)))).Body;
         Assert.Equal(0, CountCachePoints(off));
     }
 
