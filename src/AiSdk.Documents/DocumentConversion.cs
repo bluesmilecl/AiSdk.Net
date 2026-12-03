@@ -178,6 +178,11 @@ public sealed class MarkdownConverterOptions
     /// engine's own). A page that exceeds it is left unread and the result carries a warning: one damaged or huge page
     /// does not hold up the rest of the document, nor the OCR capacity it shares with other conversions.
     /// </summary>
+    /// <remarks>
+    /// The time covers the whole call to the engine. If your <see cref="IOcrEngine"/> waits for a shared limit before
+    /// it starts (a semaphore or a queue shared by several users), that wait counts too: in that case leave this
+    /// unset and apply the limit inside the engine, once the page has its turn.
+    /// </remarks>
     public TimeSpan? OcrPageTimeout { get; init; }
 
     /// <summary>

@@ -112,7 +112,7 @@ superar un límite se devuelve un resultado parcial y se explica en `result.Warn
 | `MaxRasterPixels` (imágenes) | 5000 × 5000 | una imagen cuya cabecera declara más píxeles no va a OCR (unos KB pueden ocupar gigabytes al decodificarse) |
 | `MaxMediaDuration` (audio) | 1 h | con ffmpeg instalado, el audio más largo se recorta antes de transcribirlo, con un aviso |
 | `MaxOcrDuration` | sin límite | al cumplirse, las páginas que faltan quedan sin leer y un aviso dice cuántas se leyeron: resultado parcial en vez de una conversión cancelada (`result.OcrPagesPending` dice cuántas; ver *OCR reanudable* más abajo) |
-| `OcrPageTimeout` | sin límite | una página cuyo OCR tarda más queda sin leer, con un aviso; el resto del documento sigue |
+| `OcrPageTimeout` | sin límite | una página cuyo OCR tarda más queda sin leer, con un aviso; el resto del documento sigue. Cuenta toda la llamada al motor: si su motor espera un límite compartido entre varios usuarios, aplique el tiempo dentro del motor, después de la espera |
 | `MaxRasterPixels` | 5000 px | las páginas enormes se rasterizan a menos de 200 ppp; las imágenes incrustadas más grandes se omiten |
 | `MaxNestingDepth` | 128 | HTML: lo más profundo se convierte a texto plano; Office: `InvalidDataException` (el SDK de Open XML carga las partes de forma recursiva) |
 | `MaxHtmlBytes` | 10 MB | se omite el resto del HTML |

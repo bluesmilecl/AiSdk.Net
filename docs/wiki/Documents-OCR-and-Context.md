@@ -112,7 +112,7 @@ limit is exceeded the converter returns a partial result and explains it in `res
 | `MaxRasterPixels` (images) | 5000 × 5000 | an image whose header declares more pixels is not sent to OCR (a few KB can decode to gigabytes) |
 | `MaxMediaDuration` (audio) | 1 h | with ffmpeg installed, longer audio is trimmed before transcription, with a warning |
 | `MaxOcrDuration` | none | when it runs out, the remaining pages are left unread and a warning says how many were read: a partial result instead of a cancelled conversion (`result.OcrPagesPending` says how many; see *Resumable OCR* below) |
-| `OcrPageTimeout` | none | a page whose OCR takes longer is left unread, with a warning; the rest of the document continues |
+| `OcrPageTimeout` | none | a page whose OCR takes longer is left unread, with a warning; the rest of the document continues. It covers the whole engine call: if your engine waits on a limit shared by several users, apply the timeout inside the engine instead, after the wait |
 | `MaxRasterPixels` | 5000 px | huge pages are rasterized below 200 dpi; larger embedded images are skipped |
 | `MaxNestingDepth` | 128 | HTML: deeper content becomes plain text; Office: `InvalidDataException` (the OpenXML SDK loads parts recursively) |
 | `MaxHtmlBytes` | 10 MB | the rest of the HTML is skipped |
