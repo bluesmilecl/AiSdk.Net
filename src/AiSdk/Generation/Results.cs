@@ -25,6 +25,12 @@ public sealed record StepResult
     /// <summary>Gets the calls left pending approval in this step (<see cref="CallSettings.DeferToolApprovals"/>).</summary>
     public IReadOnlyList<ToolApprovalRequest> PendingApprovals { get; init; } = [];
 
+    /// <summary>
+    /// Gets provider-specific data about the model's response in this step (the provider's own stop reason, traces,
+    /// metrics…), keyed as each provider documents. Null if the provider reports none.
+    /// </summary>
+    public IReadOnlyDictionary<string, System.Text.Json.JsonElement>? ProviderMetadata { get; init; }
+
     public string Text => string.Concat(Content.OfType<TextPart>().Select(p => p.Text));
 
     public string? ReasoningText => Content.OfType<ReasoningPart>().Any()
@@ -88,6 +94,9 @@ public sealed class GenerateTextResult
     public Usage TotalUsage => Steps.Aggregate(Usage.Empty, (acc, s) => acc + s.Usage);
 
     public ResponseMetadata? Response => Last.Response;
+
+    /// <summary>Gets the provider-specific data of the last step (see <see cref="StepResult.ProviderMetadata"/>).</summary>
+    public IReadOnlyDictionary<string, System.Text.Json.JsonElement>? ProviderMetadata => Last.ProviderMetadata;
 
     /// <summary>Gets all the generated messages (to append to the conversation history).</summary>
     public IReadOnlyList<ModelMessage> ResponseMessages => Steps.SelectMany(s => s.ResponseMessages).ToList();

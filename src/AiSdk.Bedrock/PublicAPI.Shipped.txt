@@ -25,16 +25,50 @@ AiSdk.Bedrock.AwsEventStreamMessage.Payload.get -> byte[]!
 AiSdk.Bedrock.AwsEventStreamMessage.Payload.init -> void
 AiSdk.Bedrock.AwsEventStreamMessage.PayloadText.get -> string!
 AiSdk.Bedrock.AwsSigV4
+AiSdk.Bedrock.AwsSigV4Handler
+AiSdk.Bedrock.AwsSigV4Handler.AwsSigV4Handler(string! region, string! service, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<AiSdk.Bedrock.AwsCredentials!>>? credentialsProvider = null, System.Net.Http.HttpMessageHandler? innerHandler = null) -> void
+AiSdk.Bedrock.AwsSigV4Handler.Clock.get -> System.Func<System.DateTimeOffset>!
+AiSdk.Bedrock.AwsSigV4Handler.Clock.init -> void
 AiSdk.Bedrock.BedrockConverseLanguageModel
 AiSdk.Bedrock.BedrockConverseLanguageModel.GenerateAsync(AiSdk.LanguageModelRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<AiSdk.LanguageModelResult!>!
 AiSdk.Bedrock.BedrockConverseLanguageModel.ModelId.get -> string!
 AiSdk.Bedrock.BedrockConverseLanguageModel.Provider.get -> string!
 AiSdk.Bedrock.BedrockConverseLanguageModel.StreamAsync(AiSdk.LanguageModelRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<AiSdk.StreamPart!>!
+AiSdk.Bedrock.BedrockEmbeddingInputType
+AiSdk.Bedrock.BedrockEmbeddingInputType.Classification = 2 -> AiSdk.Bedrock.BedrockEmbeddingInputType
+AiSdk.Bedrock.BedrockEmbeddingInputType.Clustering = 3 -> AiSdk.Bedrock.BedrockEmbeddingInputType
+AiSdk.Bedrock.BedrockEmbeddingInputType.Document = 0 -> AiSdk.Bedrock.BedrockEmbeddingInputType
+AiSdk.Bedrock.BedrockEmbeddingInputType.Query = 1 -> AiSdk.Bedrock.BedrockEmbeddingInputType
 AiSdk.Bedrock.BedrockEmbeddingModel
 AiSdk.Bedrock.BedrockEmbeddingModel.EmbedAsync(System.Collections.Generic.IReadOnlyList<string!>! values, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<AiSdk.EmbeddingModelResult!>!
 AiSdk.Bedrock.BedrockEmbeddingModel.MaxEmbeddingsPerCall.get -> int?
 AiSdk.Bedrock.BedrockEmbeddingModel.ModelId.get -> string!
 AiSdk.Bedrock.BedrockEmbeddingModel.Provider.get -> string!
+AiSdk.Bedrock.BedrockEmbeddingOptions
+AiSdk.Bedrock.BedrockEmbeddingOptions.BedrockEmbeddingOptions() -> void
+AiSdk.Bedrock.BedrockEmbeddingOptions.Dimensions.get -> int?
+AiSdk.Bedrock.BedrockEmbeddingOptions.Dimensions.set -> void
+AiSdk.Bedrock.BedrockEmbeddingOptions.InputType.get -> AiSdk.Bedrock.BedrockEmbeddingInputType
+AiSdk.Bedrock.BedrockEmbeddingOptions.InputType.set -> void
+AiSdk.Bedrock.BedrockEmbeddingOptions.Normalize.get -> bool?
+AiSdk.Bedrock.BedrockEmbeddingOptions.Normalize.set -> void
+AiSdk.Bedrock.BedrockEmbeddingOptions.Truncate.get -> string?
+AiSdk.Bedrock.BedrockEmbeddingOptions.Truncate.set -> void
+AiSdk.Bedrock.BedrockGuardrail
+AiSdk.Bedrock.BedrockGuardrail.BedrockGuardrail() -> void
+AiSdk.Bedrock.BedrockGuardrail.Identifier.get -> string!
+AiSdk.Bedrock.BedrockGuardrail.Identifier.set -> void
+AiSdk.Bedrock.BedrockGuardrail.StreamProcessingMode.get -> string?
+AiSdk.Bedrock.BedrockGuardrail.StreamProcessingMode.set -> void
+AiSdk.Bedrock.BedrockGuardrail.Trace.get -> string?
+AiSdk.Bedrock.BedrockGuardrail.Trace.set -> void
+AiSdk.Bedrock.BedrockGuardrail.Version.get -> string!
+AiSdk.Bedrock.BedrockGuardrail.Version.set -> void
+AiSdk.Bedrock.BedrockModelFamily
+AiSdk.Bedrock.BedrockModelFamily.AmazonNova = 2 -> AiSdk.Bedrock.BedrockModelFamily
+AiSdk.Bedrock.BedrockModelFamily.Anthropic = 1 -> AiSdk.Bedrock.BedrockModelFamily
+AiSdk.Bedrock.BedrockModelFamily.Auto = 0 -> AiSdk.Bedrock.BedrockModelFamily
+AiSdk.Bedrock.BedrockModelFamily.Other = 3 -> AiSdk.Bedrock.BedrockModelFamily
 AiSdk.Bedrock.BedrockOptions
 AiSdk.Bedrock.BedrockPromptCacheTtl
 AiSdk.Bedrock.BedrockPromptCacheTtl.FiveMinutes = 0 -> AiSdk.Bedrock.BedrockPromptCacheTtl
@@ -47,14 +81,22 @@ AiSdk.Bedrock.BedrockProvider
 AiSdk.Bedrock.BedrockProvider.BedrockProvider(AiSdk.Bedrock.BedrockProviderOptions? options = null) -> void
 AiSdk.Bedrock.BedrockProvider.BedrockProvider(System.Action<AiSdk.Bedrock.BedrockProviderOptions!>! configure) -> void
 AiSdk.Bedrock.BedrockProvider.Converse(string! modelId) -> AiSdk.ILanguageModel!
+AiSdk.Bedrock.BedrockProvider.Converse(string! modelId, AiSdk.Bedrock.BedrockModelFamily family) -> AiSdk.ILanguageModel!
 AiSdk.Bedrock.BedrockProvider.Embedding(string! modelId = "amazon.titan-embed-text-v2:0", int? dimensions = null) -> AiSdk.IEmbeddingModel!
 AiSdk.Bedrock.BedrockProvider.EmbeddingModel(string! modelId) -> AiSdk.IEmbeddingModel!
+AiSdk.Bedrock.BedrockProvider.EmbeddingModel(string! modelId, AiSdk.Bedrock.BedrockEmbeddingOptions! options) -> AiSdk.IEmbeddingModel!
 AiSdk.Bedrock.BedrockProvider.LanguageModel(string! modelId) -> AiSdk.ILanguageModel!
 AiSdk.Bedrock.BedrockProvider.Name.get -> string!
+AiSdk.Bedrock.BedrockProvider.Reranking(string! modelId = "cohere.rerank-v3-5:0") -> AiSdk.IRerankingModel!
+AiSdk.Bedrock.BedrockProvider.RerankingModel(string! modelId) -> AiSdk.IRerankingModel!
 AiSdk.Bedrock.BedrockProvider.this[string! modelId].get -> AiSdk.ILanguageModel!
 AiSdk.Bedrock.BedrockProviderOptions
+AiSdk.Bedrock.BedrockProviderOptions.AgentRuntimeBaseUrl.get -> string?
+AiSdk.Bedrock.BedrockProviderOptions.AgentRuntimeBaseUrl.set -> void
 AiSdk.Bedrock.BedrockProviderOptions.ApiKey.get -> string?
 AiSdk.Bedrock.BedrockProviderOptions.ApiKey.set -> void
+AiSdk.Bedrock.BedrockProviderOptions.ApiKeyProvider.get -> System.Func<System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<string!>>?
+AiSdk.Bedrock.BedrockProviderOptions.ApiKeyProvider.set -> void
 AiSdk.Bedrock.BedrockProviderOptions.BaseUrl.get -> string?
 AiSdk.Bedrock.BedrockProviderOptions.BaseUrl.set -> void
 AiSdk.Bedrock.BedrockProviderOptions.BedrockProviderOptions() -> void
@@ -64,8 +106,12 @@ AiSdk.Bedrock.BedrockProviderOptions.Credentials.get -> AiSdk.Bedrock.AwsCredent
 AiSdk.Bedrock.BedrockProviderOptions.Credentials.set -> void
 AiSdk.Bedrock.BedrockProviderOptions.CredentialsProvider.get -> System.Func<System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<AiSdk.Bedrock.AwsCredentials!>>?
 AiSdk.Bedrock.BedrockProviderOptions.CredentialsProvider.set -> void
+AiSdk.Bedrock.BedrockProviderOptions.Headers.get -> System.Collections.Generic.Dictionary<string!, string!>!
+AiSdk.Bedrock.BedrockProviderOptions.Headers.set -> void
 AiSdk.Bedrock.BedrockProviderOptions.HttpClient.get -> System.Net.Http.HttpClient?
 AiSdk.Bedrock.BedrockProviderOptions.HttpClient.set -> void
+AiSdk.Bedrock.BedrockProviderOptions.ModelFamily.get -> AiSdk.Bedrock.BedrockModelFamily
+AiSdk.Bedrock.BedrockProviderOptions.ModelFamily.set -> void
 AiSdk.Bedrock.BedrockProviderOptions.Name.get -> string!
 AiSdk.Bedrock.BedrockProviderOptions.Name.set -> void
 AiSdk.Bedrock.BedrockProviderOptions.PromptCacheTtl.get -> AiSdk.Bedrock.BedrockPromptCacheTtl
@@ -74,9 +120,57 @@ AiSdk.Bedrock.BedrockProviderOptions.PromptCaching.get -> AiSdk.Bedrock.BedrockP
 AiSdk.Bedrock.BedrockProviderOptions.PromptCaching.set -> void
 AiSdk.Bedrock.BedrockProviderOptions.Region.get -> string?
 AiSdk.Bedrock.BedrockProviderOptions.Region.set -> void
+AiSdk.Bedrock.BedrockProviderOptions.StructuredOutput.get -> AiSdk.Bedrock.BedrockStructuredOutput
+AiSdk.Bedrock.BedrockProviderOptions.StructuredOutput.set -> void
+AiSdk.Bedrock.BedrockRequestOptions
+AiSdk.Bedrock.BedrockRequestOptions.AdditionalModelRequestFields.get -> System.Text.Json.Nodes.JsonObject?
+AiSdk.Bedrock.BedrockRequestOptions.AdditionalModelRequestFields.set -> void
+AiSdk.Bedrock.BedrockRequestOptions.AdditionalModelResponseFieldPaths.get -> System.Collections.Generic.IReadOnlyList<string!>?
+AiSdk.Bedrock.BedrockRequestOptions.AdditionalModelResponseFieldPaths.set -> void
+AiSdk.Bedrock.BedrockRequestOptions.AnthropicBetas.get -> System.Collections.Generic.IReadOnlyList<string!>?
+AiSdk.Bedrock.BedrockRequestOptions.AnthropicBetas.set -> void
+AiSdk.Bedrock.BedrockRequestOptions.BedrockRequestOptions() -> void
+AiSdk.Bedrock.BedrockRequestOptions.DocumentCitations.get -> bool?
+AiSdk.Bedrock.BedrockRequestOptions.DocumentCitations.set -> void
+AiSdk.Bedrock.BedrockRequestOptions.Effort.get -> string?
+AiSdk.Bedrock.BedrockRequestOptions.Effort.set -> void
+AiSdk.Bedrock.BedrockRequestOptions.Guardrail.get -> AiSdk.Bedrock.BedrockGuardrail?
+AiSdk.Bedrock.BedrockRequestOptions.Guardrail.set -> void
+AiSdk.Bedrock.BedrockRequestOptions.Latency.get -> string?
+AiSdk.Bedrock.BedrockRequestOptions.Latency.set -> void
+AiSdk.Bedrock.BedrockRequestOptions.PromptCacheTtl.get -> AiSdk.Bedrock.BedrockPromptCacheTtl?
+AiSdk.Bedrock.BedrockRequestOptions.PromptCacheTtl.set -> void
+AiSdk.Bedrock.BedrockRequestOptions.PromptCaching.get -> AiSdk.Bedrock.BedrockPromptCaching?
+AiSdk.Bedrock.BedrockRequestOptions.PromptCaching.set -> void
+AiSdk.Bedrock.BedrockRequestOptions.RequestMetadata.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>?
+AiSdk.Bedrock.BedrockRequestOptions.RequestMetadata.set -> void
+AiSdk.Bedrock.BedrockRequestOptions.ServiceTier.get -> string?
+AiSdk.Bedrock.BedrockRequestOptions.ServiceTier.set -> void
+AiSdk.Bedrock.BedrockRequestOptions.StructuredOutput.get -> AiSdk.Bedrock.BedrockStructuredOutput?
+AiSdk.Bedrock.BedrockRequestOptions.StructuredOutput.set -> void
+AiSdk.Bedrock.BedrockRequestOptions.Thinking.get -> AiSdk.Bedrock.BedrockThinking?
+AiSdk.Bedrock.BedrockRequestOptions.Thinking.set -> void
+AiSdk.Bedrock.BedrockRerankingModel
+AiSdk.Bedrock.BedrockRerankingModel.ModelId.get -> string!
+AiSdk.Bedrock.BedrockRerankingModel.Provider.get -> string!
+AiSdk.Bedrock.BedrockRerankingModel.RerankAsync(AiSdk.RerankModelRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<AiSdk.RerankModelResult!>!
+AiSdk.Bedrock.BedrockStructuredOutput
+AiSdk.Bedrock.BedrockStructuredOutput.Instruction = 0 -> AiSdk.Bedrock.BedrockStructuredOutput
+AiSdk.Bedrock.BedrockStructuredOutput.Native = 1 -> AiSdk.Bedrock.BedrockStructuredOutput
+AiSdk.Bedrock.BedrockThinking
 const AiSdk.Bedrock.AwsEventStream.DefaultMaxMessageBytes = 16778240 -> int
+const AiSdk.Bedrock.BedrockConverseLanguageModel.AdditionalModelResponseFieldsKey = "bedrock.additionalModelResponseFields" -> string!
+const AiSdk.Bedrock.BedrockConverseLanguageModel.BucketOwnerKey = "bedrock.bucketOwner" -> string!
+const AiSdk.Bedrock.BedrockConverseLanguageModel.CacheDetailsKey = "bedrock.cacheDetails" -> string!
+const AiSdk.Bedrock.BedrockConverseLanguageModel.CitationsKey = "bedrock.citations" -> string!
+const AiSdk.Bedrock.BedrockConverseLanguageModel.MetricsKey = "bedrock.metrics" -> string!
+const AiSdk.Bedrock.BedrockConverseLanguageModel.PerformanceConfigKey = "bedrock.performanceConfig" -> string!
 const AiSdk.Bedrock.BedrockConverseLanguageModel.RedactedContentKey = "bedrock.redactedContent" -> string!
+const AiSdk.Bedrock.BedrockConverseLanguageModel.ServiceTierKey = "bedrock.serviceTier" -> string!
 const AiSdk.Bedrock.BedrockConverseLanguageModel.SignatureKey = "bedrock.signature" -> string!
+const AiSdk.Bedrock.BedrockConverseLanguageModel.StopReasonKey = "bedrock.stopReason" -> string!
+const AiSdk.Bedrock.BedrockConverseLanguageModel.TraceKey = "bedrock.trace" -> string!
+const AiSdk.Bedrock.BedrockRerankingModel.MaxDocumentsPerCall = 1000 -> int
 override AiSdk.Bedrock.AwsCredentials.Equals(object? obj) -> bool
 override AiSdk.Bedrock.AwsCredentials.GetHashCode() -> int
 override AiSdk.Bedrock.AwsCredentials.ToString() -> string!
@@ -94,4 +188,8 @@ static AiSdk.Bedrock.AwsEventStreamMessage.operator !=(AiSdk.Bedrock.AwsEventStr
 static AiSdk.Bedrock.AwsEventStreamMessage.operator ==(AiSdk.Bedrock.AwsEventStreamMessage? left, AiSdk.Bedrock.AwsEventStreamMessage? right) -> bool
 static AiSdk.Bedrock.AwsSigV4.Sign(System.Net.Http.HttpRequestMessage! request, System.ReadOnlySpan<byte> body, string! region, string! service, AiSdk.Bedrock.AwsCredentials! credentials, System.DateTimeOffset now) -> void
 static AiSdk.Bedrock.BedrockOptions.Create(AiSdk.Bedrock.BedrockPromptCaching? promptCaching = null, AiSdk.Bedrock.BedrockPromptCacheTtl? promptCacheTtl = null) -> AiSdk.ProviderOptions!
+static AiSdk.Bedrock.BedrockOptions.Create(AiSdk.Bedrock.BedrockRequestOptions! options) -> AiSdk.ProviderOptions!
 static AiSdk.Bedrock.BedrockProvider.Default.get -> AiSdk.Bedrock.BedrockProvider!
+static AiSdk.Bedrock.BedrockThinking.Adaptive(string? display = null) -> AiSdk.Bedrock.BedrockThinking!
+static AiSdk.Bedrock.BedrockThinking.Budget(int budgetTokens, string? display = null) -> AiSdk.Bedrock.BedrockThinking!
+static AiSdk.Bedrock.BedrockThinking.Disabled.get -> AiSdk.Bedrock.BedrockThinking!

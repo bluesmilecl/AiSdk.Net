@@ -6,6 +6,51 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-04
+
+Amazon Bedrock, in depth. The Converse provider now covers what the API offers per request (reasoning, guardrails,
+service tier, native structured output, S3 and video content, citations), adapts each request to what the model
+accepts instead of failing with a `ValidationException`, returns what Bedrock reports about the response, and adds
+reranking.
+
+### Added
+- **Bedrock request options:** `BedrockRequestOptions` with `BedrockOptions.Create(options)`: `Thinking`
+  (`BedrockThinking.Adaptive`, `Budget`, `Disabled`; sent as `thinking` to Claude and as `reasoningConfig` to Amazon
+  Nova), `Effort`, `Guardrail` (`BedrockGuardrail`), `ServiceTier`, `Latency`, `RequestMetadata`, `DocumentCitations`,
+  `StructuredOutput`, `AnthropicBetas`, `AdditionalModelRequestFields` and `AdditionalModelResponseFieldPaths`.
+- **Native structured output on Bedrock:** `BedrockStructuredOutput.Native` (per request or
+  `BedrockProviderOptions.StructuredOutput`) sends the schema in `outputConfig.textFormat` and `strict: true` on strict
+  tools. The default is still the system instruction, which works with every model.
+- **Bedrock content:** images, videos and documents from `s3://` URLs (with `bedrock.bucketOwner`), video blocks, and
+  `FilePart` images and videos mapped to their block; `RawProviderPart("bedrock", …)` passes any other block through.
+  Document citations come back in `TextPart.ProviderMetadata["bedrock.citations"]`.
+- **Bedrock response metadata:** `bedrock.stopReason`, `bedrock.trace` (guardrail assessment, prompt router),
+  `bedrock.metrics`, `bedrock.serviceTier`, `bedrock.performanceConfig`, `bedrock.cacheDetails` and
+  `bedrock.additionalModelResponseFields`; `Response.Id` is the AWS request id and, behind a prompt router,
+  `Response.ModelId` is the model that answered.
+- `StepResult.ProviderMetadata` and `GenerateTextResult.ProviderMetadata`: the provider's data about the response now
+  reaches the results of `GenerateText` and `StreamText` (`ModelFinishPart.ProviderMetadata` on streams).
+- **Bedrock reranking:** `BedrockProvider.Reranking()` (`cohere.rerank-v3-5:0` by default) calls the Rerank API of
+  `bedrock-agent-runtime`, up to 1,000 documents per call.
+- **Bedrock embedding options:** `BedrockProvider.EmbeddingModel(modelId, BedrockEmbeddingOptions)`: `Dimensions`,
+  `Normalize`, `InputType` (query or document for Cohere Embed) and `Truncate`; Cohere Embed v4 responses are read.
+- `BedrockProviderOptions`: `ApiKeyProvider` (a key that rotates), `Headers`, `AgentRuntimeBaseUrl`, `ModelFamily` and
+  `BedrockProvider.Converse(modelId, family)` (the family behind an application inference profile ARN, to get prompt
+  caching and reasoning there).
+- `AwsSigV4Handler`: an `HttpMessageHandler` that signs any request with SigV4, for example to call Claude through
+  the Messages API of Bedrock with `AnthropicProvider`.
+
+### Changed
+- Bedrock adapts the request to the model and reports it in `Warnings`: `temperature` and `topP` are left out on Claude
+  models that reject them (Opus 4.7+, Sonnet 5+, Haiku 5+, Fable, Mythos) and while Claude reasons; a reasoning budget
+  becomes adaptive where the model only accepts that; a forced tool choice becomes `auto` on models that reject it, and
+  turns reasoning off on Claude Sonnet 5. Before, those requests failed with a `ValidationException`.
+- Bedrock streams start with a `ResponseMetadataPart` (request id and model), and a stream exception carries the HTTP
+  status that corresponds to its type, so validation, access and not-found errors are no longer retried.
+- Bedrock: `BaseUrl` falls back to `AWS_ENDPOINT_URL_BEDROCK_RUNTIME` when it is not set (the variable the AWS SDKs
+  use for a VPC endpoint).
+- Bedrock: Titan Text Embeddings G1 requests only send `inputText` (the model rejects `dimensions` and `normalize`).
+
 ## [1.2.0] - 2026-12-03
 
 Resumable OCR. A long scanned PDF no longer loses its recognized pages when the conversion stops early (time budget,

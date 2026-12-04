@@ -401,6 +401,7 @@ internal static class GenerationEngine
             ResponseMessages = responseMessages,
             Warnings = result.Warnings,
             PendingApprovals = tools.PendingApprovals,
+            ProviderMetadata = result.ProviderMetadata,
         };
     }
 

@@ -40,7 +40,7 @@ public static class LanguageModelExtensions
             }
         }
 
-        yield return new ModelFinishPart(result.FinishReason, result.Usage);
+        yield return new ModelFinishPart(result.FinishReason, result.Usage) { ProviderMetadata = result.ProviderMetadata };
         await Task.CompletedTask.ConfigureAwait(false);
     }
 

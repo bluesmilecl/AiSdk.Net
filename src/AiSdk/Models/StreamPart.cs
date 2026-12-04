@@ -42,7 +42,11 @@ public sealed record ContentStreamPart(ContentPart Content) : StreamPart;
 public sealed record ResponseMetadataPart(ResponseMetadata Metadata) : StreamPart;
 
 /// <summary>(model) End of the model's response.</summary>
-public sealed record ModelFinishPart(FinishReason FinishReason, Usage Usage) : StreamPart;
+public sealed record ModelFinishPart(FinishReason FinishReason, Usage Usage) : StreamPart
+{
+    /// <summary>Gets provider-specific data about the response (see <see cref="LanguageModelResult.ProviderMetadata"/>).</summary>
+    public IReadOnlyDictionary<string, JsonElement>? ProviderMetadata { get; init; }
+}
 
 /// <summary>Error during the stream.</summary>
 public sealed record ErrorPart(Exception Error) : StreamPart;

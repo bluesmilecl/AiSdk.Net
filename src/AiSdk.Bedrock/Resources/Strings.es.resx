@@ -4,13 +4,20 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-  <data name="Converse_DocumentsAsBytesOnly" xml:space="preserve"><value>Bedrock Converse solo admite documentos en bytes.</value></data>
-  <data name="Converse_ImagesAsBytesOnly" xml:space="preserve"><value>Bedrock Converse solo admite imágenes en bytes.</value></data>
+  <data name="AwsCredentialsMissing" xml:space="preserve"><value>Faltan credenciales de AWS: pasa un proveedor de credenciales o define AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY.</value></data>
+  <data name="Converse_DocumentsAsBytesOnly" xml:space="preserve"><value>Bedrock Converse solo admite documentos y vídeos en bytes o como URL s3://.</value></data>
+  <data name="Converse_ForcedToolChoiceNotSupported" xml:space="preserve"><value>{0} no admite forzar una herramienta; se usó auto.</value></data>
+  <data name="Converse_ImagesAsBytesOnly" xml:space="preserve"><value>Bedrock Converse solo admite imágenes en bytes o como URL s3://.</value></data>
   <data name="Converse_JsonInstruction" xml:space="preserve"><value>Responde únicamente con JSON válido, sin texto adicional.</value></data>
   <data name="Converse_JsonSchemaInstruction" xml:space="preserve"><value>Responde únicamente con un objeto JSON válido (sin texto adicional ni bloques de código) que cumpla este JSON Schema:
 {0}</value></data>
   <data name="Converse_ProviderToolsSkipped" xml:space="preserve"><value>Bedrock Converse no admite herramientas de servidor de otros proveedores; se omitieron.</value></data>
   <data name="Converse_SamplingOptionsNotSupported" xml:space="preserve"><value>Converse no admite TopK, Seed ni penalizaciones de forma genérica; usa ProviderOptions["bedrock"].additionalModelRequestFields.</value></data>
+  <data name="Converse_SamplingRemovedForModel" xml:space="preserve"><value>{0} no admite temperature ni topP; no se enviaron.</value></data>
+  <data name="Converse_SamplingRemovedForThinking" xml:space="preserve"><value>temperature y topP no se admiten mientras el modelo razona; no se enviaron.</value></data>
+  <data name="Converse_ThinkingBudgetNotSupported" xml:space="preserve"><value>{0} solo admite razonamiento adaptativo; el presupuesto de tokens se reemplazó por razonamiento adaptativo.</value></data>
+  <data name="Converse_ThinkingDisabledForToolChoice" xml:space="preserve"><value>En Bedrock, {0} solo admite forzar una herramienta con el razonamiento desactivado; se desactivó para esta petición.</value></data>
+  <data name="Converse_ThinkingFamilyUnknown" xml:space="preserve"><value>Se ignoró la configuración de razonamiento: no se conoce la familia de {0}. Define BedrockProviderOptions.ModelFamily o usa Converse(modelId, family).</value></data>
   <data name="Converse_ToolChoiceNoneNotSupported" xml:space="preserve"><value>Bedrock Converse no admite ToolChoice.None; se usó auto.</value></data>
   <data name="CredentialsMissing" xml:space="preserve"><value>Faltan credenciales de Bedrock: usa ApiKey/AWS_BEARER_TOKEN_BEDROCK o AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY.</value></data>
   <data name="EventStream_InvalidLengths" xml:space="preserve"><value>event-stream: longitudes inválidas.</value></data>

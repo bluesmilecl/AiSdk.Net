@@ -41,7 +41,7 @@ dotnet add package AiSdk.Net.VectorData    # Qdrant, Pinecone, Azure AI Search�
 | `AiSdk.Net.Anthropic` | Claude (Messages API): tools, streaming, signed reasoning, structured output, server-side tools (web search, web fetch, code execution), citations, prompt caching, refusal fallback |
 | `AiSdk.Net.Google` | Gemini: tools, reasoning with signatures, Google Search with sources, code execution, URL context, embeddings, token counting and Imagen |
 | `AiSdk.Net.Mistral` | Mistral AI: chat, Magistral reasoning, tools, structured output and embeddings |
-| `AiSdk.Net.Bedrock` | Amazon Bedrock (Converse API): Claude, Llama, Nova, Mistral… with SigV4 or API key; Titan and Cohere embeddings |
+| `AiSdk.Net.Bedrock` | Amazon Bedrock (Converse API): Claude, Llama, Nova, Mistral… with SigV4 or API key; guardrails, prompt caching, Titan and Cohere embeddings, reranking |
 | `AiSdk.Net.Cohere` | Reranking (Rerank) and embeddings (Embed) |
 | `AiSdk.Net.Mcp` | MCP (Model Context Protocol) client: tools, resources, prompts, roots, sampling and elicitation; stdio and Streamable HTTP |
 | `AiSdk.Net.Extensions.AI` | `Microsoft.Extensions.AI` adapter in both directions: any `IChatClient` / `IEmbeddingGenerator` as a model, and any model as an `IChatClient` / `IEmbeddingGenerator` |

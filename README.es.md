@@ -122,7 +122,7 @@ humana para herramientas sensibles y enviar todo en streaming a la interfaz.
 | `AiSdk.Net.Anthropic` | Messages API de Claude, razonamiento extendido, web search/fetch, ejecución de código, citas, caché de prompts, **Skills** |
 | `AiSdk.Net.Google` | Gemini con firmas de razonamiento, Google Search, ejecución de código, embeddings, Imagen |
 | `AiSdk.Net.Mistral` | Chat, razonamiento de Magistral, herramientas, salida estructurada, embeddings, OCR |
-| `AiSdk.Net.Bedrock` | API Converse (Claude, Llama, Nova, Mistral…) con SigV4 o API key |
+| `AiSdk.Net.Bedrock` | API Converse (Claude, Llama, Nova, Mistral…) con SigV4 o API key; guardrails, prompt caching, embeddings, reranking |
 | `AiSdk.Net.Cohere` | Rerank y Embed |
 | `AiSdk.Net.Extensions.AI` | Microsoft.Extensions.AI en ambas direcciones: cualquier `IChatClient` / `IEmbeddingGenerator` como modelo de AiSdk, y cualquier modelo de AiSdk como `IChatClient` / `IEmbeddingGenerator` (Semantic Kernel, Agent Framework…) |
 

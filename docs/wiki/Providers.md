@@ -76,8 +76,16 @@ ProviderOptions = GoogleOptions.Create(thinkingBudget: 2048, includeThoughts: tr
 var image = await Ai.GenerateImageAsync(new() { Model = GoogleProvider.Default.Image("imagen-4.0-generate-001"), Prompt = "...", AspectRatio = "16:9" });
 ```
 
+## Amazon Bedrock
+
+```csharp
+var bedrock = new BedrockProvider(o => o.Region = "us-east-1");   // or BedrockProvider.Default with AWS_REGION
+var claude = bedrock.Converse("us.anthropic.claude-opus-5-5");
+```
+
 Bedrock signs requests with AWS SigV4 (or uses the Bedrock API key) and reads the binary
-`event-stream` format when streaming, without depending on the AWS SDK.
+`event-stream` format when streaming, without depending on the AWS SDK. `Converse` reaches every chat model
+of Bedrock (Claude, Nova, Llama, Mistral…) with one API.
 
 **Prompt caching on Bedrock** is opt-in: with `BedrockProviderOptions.PromptCaching = BedrockPromptCaching.Auto`,
 Converse requests get `cachePoint` checkpoints after the tool definitions, after the system prompt and at the end of the last two user turns
@@ -103,6 +111,122 @@ this call) and `InputTokens` (the total). Bedrock ignores a checkpoint whose pre
 (512 tokens on Claude 5.x, 1,024 to 4,096 on older models), so short prompts are simply not cached. The first write of a
 prefix costs 1.25x (2x with the 1-hour TTL) and reads cost about 0.1x, so caching pays off from the second request
 that reuses the prefix.
+
+### Request options
+
+Everything Converse accepts per request is typed in `BedrockRequestOptions`:
+
+```csharp
+var result = await Ai.GenerateTextAsync(new()
+{
+    Model = bedrock.Converse("us.anthropic.claude-opus-5-5"),
+    Prompt = "...",
+    ProviderOptions = BedrockOptions.Create(new BedrockRequestOptions
+    {
+        Thinking = BedrockThinking.Adaptive(display: "summarized"),   // BedrockThinking.Budget(4096) on Claude before 4.6
+        Effort = "high",                                              // low | medium | high | xhigh | max
+        Guardrail = new BedrockGuardrail { Identifier = "gr-abc123", Version = "1", Trace = "enabled" },
+        ServiceTier = "priority",                                     // default | priority | flex | reserved
+        Latency = "optimized",                                        // standard | optimized
+        RequestMetadata = new Dictionary<string, string> { ["tenant"] = "acme" },   // written to the invocation logs
+        DocumentCitations = true,                                     // the documents of the request can be cited
+        StructuredOutput = BedrockStructuredOutput.Native,            // see below
+    }),
+});
+```
+
+`AnthropicBetas`, `AdditionalModelRequestFields` (for example `top_k`) and `AdditionalModelResponseFieldPaths` cover what
+Converse does not model. Reasoning is sent the way each family expects it: `thinking` for Claude, `reasoningConfig` (with
+the effort) for Amazon Nova.
+
+**The provider adapts the request to what each model accepts**, and says so in `result.Warnings` instead of letting
+Bedrock answer with a `ValidationException`:
+
+| Situation | What is sent |
+|---|---|
+| `Temperature` / `TopP` on a Claude model that rejects them (Opus 4.7+, Sonnet 5+, Haiku 5+, Fable, Mythos), or while Claude reasons | Left out |
+| `BedrockThinking.Budget` on a model that only accepts adaptive reasoning | `adaptive` |
+| A forced tool choice (required, or a named tool) on a model that rejects it (Opus 5.5, Sonnet 5.5, Fable and Mythos 5.1+) | `auto` |
+| A forced tool choice on Claude Sonnet 5, which reasons by default on Bedrock | Reasoning turned off for that request |
+
+**Structured output** is requested with a system instruction by default, which works with every Converse model. With
+`BedrockStructuredOutput.Native` (per request, or `BedrockProviderOptions.StructuredOutput` for every request) the schema
+goes in `outputConfig.textFormat` and strict tools send `strict: true`, so the model can only produce JSON that conforms
+to the schema. Use it only with models that support structured output on Bedrock; the others reject it.
+
+### Images, video and documents
+
+`ImagePart` and `FilePart` are sent as `image`, `video` or `document` blocks according to their media type, from bytes
+or from an `s3://` URL (set `ProviderMetadata["bedrock.bucketOwner"]` on the part when the bucket belongs to another
+account). Bedrock does not download `http(s)` URLs: download the file and pass its bytes.
+
+```csharp
+ModelMessage.User(
+    new TextPart("Summarize the tender and list its deadlines."),
+    new FilePart { Url = new Uri("s3://my-bucket/tenders/bases.pdf"), MediaType = "application/pdf" },
+    new FilePart { Data = videoBytes, MediaType = "video/mp4" });
+```
+
+With `DocumentCitations = true`, each cited text of a non-streaming response carries its citations in
+`TextPart.ProviderMetadata["bedrock.citations"]`.
+
+### What comes back
+
+`result.ProviderMetadata` (also on each step, and on streams) carries what Bedrock reports beyond the text:
+`bedrock.stopReason` (Bedrock's own value, such as `guardrail_intervened` or `model_context_window_exceeded`),
+`bedrock.trace` (the guardrail assessment and the model a prompt router chose), `bedrock.metrics` (`latencyMs`),
+`bedrock.serviceTier`, `bedrock.performanceConfig`, `bedrock.cacheDetails` and
+`bedrock.additionalModelResponseFields`; the constants are in `BedrockConverseLanguageModel`.
+`result.Response.Id` is the AWS request id (the one AWS Support asks for) and, behind a prompt router,
+`result.Response.ModelId` is the model that answered.
+
+### Model ids and inference profiles
+
+`Converse(...)` takes a model id, a cross-region inference profile id (`us.`, `eu.`, `global.`…) or an ARN. The family
+is read from the id, so caching, reasoning and the adaptations above work the same through an inference profile. The id
+or ARN of an **application inference profile** names no model: declare the family
+(`BedrockProviderOptions.ModelFamily`, or `Converse(arn, BedrockModelFamily.Anthropic)`) to get prompt caching and
+reasoning there. The per-version adaptations need a recognizable model id.
+
+### Embeddings and reranking
+
+```csharp
+var index  = bedrock.EmbeddingModel("cohere.embed-v4:0", new BedrockEmbeddingOptions { InputType = BedrockEmbeddingInputType.Document, Dimensions = 1024 });
+var search = bedrock.EmbeddingModel("cohere.embed-v4:0", new BedrockEmbeddingOptions { InputType = BedrockEmbeddingInputType.Query, Dimensions = 1024 });
+var titan  = bedrock.Embedding("amazon.titan-embed-text-v2:0", dimensions: 512);
+
+var ranked = await Ai.RerankAsync(bedrock.Reranking(), "termination clauses", documents, topN: 5);   // cohere.rerank-v3-5:0
+```
+
+Reranking calls the Rerank API of `bedrock-agent-runtime` (up to 1,000 documents per call) and works as the
+`reranker` of `store.AsTool(...)` like any other reranking model. Sign it with AWS credentials (SigV4) that allow `bedrock:Rerank` and
+`bedrock:InvokeModel`.
+
+### Authentication and endpoints
+
+| Option | Use |
+|---|---|
+| `ApiKey` / `AWS_BEARER_TOKEN_BEDROCK` | Bedrock API key (bearer token). `ApiKeyProvider` returns it per request when it rotates. |
+| `CredentialsProvider` / `AWS_ACCESS_KEY_ID`… | SigV4. The provider does not depend on the AWS SDK: return the credentials from wherever you resolve them (the AWS SDK's credential chain, STS, a vault). |
+| `BaseUrl` / `AWS_ENDPOINT_URL_BEDROCK_RUNTIME` | A VPC endpoint (PrivateLink) or a proxy. `AgentRuntimeBaseUrl` / `AWS_ENDPOINT_URL_BEDROCK_AGENT_RUNTIME` for reranking. |
+| `Headers` | Headers added to every request; `GenerateTextOptions.Headers` adds them per request. |
+
+**Claude through the Messages API of Bedrock.** Bedrock also serves Claude with the native Anthropic Messages API
+(`bedrock-mantle`). Point `AnthropicProvider` at it with a Bedrock API key, or sign with `AwsSigV4Handler`:
+
+```csharp
+var claude = new AnthropicProvider(o =>
+{
+    o.BaseUrl = "https://bedrock-mantle.us-east-1.api.aws/anthropic/v1";
+    o.ApiKey = Environment.GetEnvironmentVariable("AWS_BEARER_TOKEN_BEDROCK");
+    // Or with AWS credentials instead of the API key:
+    // o.ApiKey = "sigv4"; o.HttpClient = new HttpClient(new AwsSigV4Handler("us-east-1", "bedrock-mantle"));
+})["anthropic.claude-opus-5-5"];
+```
+
+Not every model or Anthropic feature is served there (check the AWS documentation; the newest models may only be on
+`bedrock-runtime`), so Converse remains the path that reaches every Bedrock model. If the endpoint asks for another API
+version, set `AnthropicProviderOptions.ApiVersion`.
 
 ## Images, speech and transcription
 
@@ -200,9 +324,9 @@ Tools = [OpenAITools.FileSearch([vs.Id])];
 
 **Mistral**: `max_tokens`, `random_seed`, `tool_choice: "any"` and Magistral `thinking` blocks are handled automatically.
 
-**Amazon Bedrock**: Converse has no universal JSON mode; structured output is requested with a system
-instruction and validated when parsing. Model-specific options go in
-`ProviderOptions["bedrock"]["additionalModelRequestFields"]`.
+**Amazon Bedrock**: see [Amazon Bedrock](#amazon-bedrock). Structured output is requested with a system
+instruction by default (it works with every Converse model) and natively with
+`BedrockStructuredOutput.Native`. Anything in `ProviderOptions["bedrock"]` is merged into the Converse request.
 
 > [!TIP]
 > Any provider-specific option can be passed through `ProviderOptions`, which is (deep-)merged

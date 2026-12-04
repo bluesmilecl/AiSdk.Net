@@ -4,13 +4,20 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-  <data name="Converse_DocumentsAsBytesOnly" xml:space="preserve"><value>Bedrock Converse only supports documents as bytes.</value></data>
-  <data name="Converse_ImagesAsBytesOnly" xml:space="preserve"><value>Bedrock Converse only supports images as bytes.</value></data>
+  <data name="AwsCredentialsMissing" xml:space="preserve"><value>AWS credentials are missing: pass a credentials provider or set AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY.</value></data>
+  <data name="Converse_DocumentsAsBytesOnly" xml:space="preserve"><value>Bedrock Converse only supports documents and videos as bytes or as an s3:// URL.</value></data>
+  <data name="Converse_ForcedToolChoiceNotSupported" xml:space="preserve"><value>{0} does not accept a forced tool choice; auto was used.</value></data>
+  <data name="Converse_ImagesAsBytesOnly" xml:space="preserve"><value>Bedrock Converse only supports images as bytes or as an s3:// URL.</value></data>
   <data name="Converse_JsonInstruction" xml:space="preserve"><value>Respond only with valid JSON, with no additional text.</value></data>
   <data name="Converse_JsonSchemaInstruction" xml:space="preserve"><value>Respond only with a valid JSON object (no additional text or code blocks) that conforms to this JSON Schema:
 {0}</value></data>
   <data name="Converse_ProviderToolsSkipped" xml:space="preserve"><value>Bedrock Converse does not support server tools from other providers; they were skipped.</value></data>
   <data name="Converse_SamplingOptionsNotSupported" xml:space="preserve"><value>Converse does not support TopK, Seed or penalties generically; use ProviderOptions["bedrock"].additionalModelRequestFields.</value></data>
+  <data name="Converse_SamplingRemovedForModel" xml:space="preserve"><value>{0} does not accept temperature or topP; they were not sent.</value></data>
+  <data name="Converse_SamplingRemovedForThinking" xml:space="preserve"><value>temperature and topP are not accepted while the model reasons; they were not sent.</value></data>
+  <data name="Converse_ThinkingBudgetNotSupported" xml:space="preserve"><value>{0} only accepts adaptive reasoning; the token budget was replaced with adaptive reasoning.</value></data>
+  <data name="Converse_ThinkingDisabledForToolChoice" xml:space="preserve"><value>{0} only accepts a forced tool choice with reasoning turned off on Bedrock; reasoning was turned off for this request.</value></data>
+  <data name="Converse_ThinkingFamilyUnknown" xml:space="preserve"><value>The reasoning configuration was ignored: the family of {0} is unknown. Set BedrockProviderOptions.ModelFamily or use Converse(modelId, family).</value></data>
   <data name="Converse_ToolChoiceNoneNotSupported" xml:space="preserve"><value>Bedrock Converse does not support ToolChoice.None; auto was used.</value></data>
   <data name="CredentialsMissing" xml:space="preserve"><value>Bedrock credentials are missing: use ApiKey/AWS_BEARER_TOKEN_BEDROCK or AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY.</value></data>
   <data name="EventStream_InvalidLengths" xml:space="preserve"><value>event-stream: invalid lengths.</value></data>

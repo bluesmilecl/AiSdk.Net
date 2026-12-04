@@ -625,6 +625,7 @@ AiSdk.GenerateTextResult.GetOutput<T>() -> T
 AiSdk.GenerateTextResult.Output.get -> object?
 AiSdk.GenerateTextResult.PendingApprovals.get -> System.Collections.Generic.IReadOnlyList<AiSdk.ToolApprovalRequest!>!
 AiSdk.GenerateTextResult.PendingToolCalls.get -> System.Collections.Generic.IReadOnlyList<AiSdk.ToolCallPart!>!
+AiSdk.GenerateTextResult.ProviderMetadata.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.JsonElement>?
 AiSdk.GenerateTextResult.ReasoningText.get -> string?
 AiSdk.GenerateTextResult.Response.get -> AiSdk.ResponseMetadata?
 AiSdk.GenerateTextResult.ResponseMessages.get -> System.Collections.Generic.IReadOnlyList<AiSdk.ModelMessage!>!
@@ -781,6 +782,7 @@ AiSdk.Internal.StreamAccumulator.Add(AiSdk.StreamPart! part) -> void
 AiSdk.Internal.StreamAccumulator.Build() -> AiSdk.LanguageModelResult!
 AiSdk.Internal.StreamAccumulator.BuildContent() -> System.Collections.Generic.IReadOnlyList<AiSdk.ContentPart!>!
 AiSdk.Internal.StreamAccumulator.FinishReason.get -> AiSdk.FinishReason
+AiSdk.Internal.StreamAccumulator.ProviderMetadata.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.JsonElement>?
 AiSdk.Internal.StreamAccumulator.Response.get -> AiSdk.ResponseMetadata?
 AiSdk.Internal.StreamAccumulator.StreamAccumulator() -> void
 AiSdk.Internal.StreamAccumulator.Usage.get -> AiSdk.Usage!
@@ -879,6 +881,8 @@ AiSdk.ModelFinishPart.Equals(AiSdk.ModelFinishPart? other) -> bool
 AiSdk.ModelFinishPart.FinishReason.get -> AiSdk.FinishReason
 AiSdk.ModelFinishPart.FinishReason.init -> void
 AiSdk.ModelFinishPart.ModelFinishPart(AiSdk.FinishReason FinishReason, AiSdk.Usage! Usage) -> void
+AiSdk.ModelFinishPart.ProviderMetadata.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.JsonElement>?
+AiSdk.ModelFinishPart.ProviderMetadata.init -> void
 AiSdk.ModelFinishPart.Usage.get -> AiSdk.Usage!
 AiSdk.ModelFinishPart.Usage.init -> void
 AiSdk.ModelMessage
@@ -1443,6 +1447,8 @@ AiSdk.StepResult.FinishReason.get -> AiSdk.FinishReason
 AiSdk.StepResult.FinishReason.init -> void
 AiSdk.StepResult.PendingApprovals.get -> System.Collections.Generic.IReadOnlyList<AiSdk.ToolApprovalRequest!>!
 AiSdk.StepResult.PendingApprovals.init -> void
+AiSdk.StepResult.ProviderMetadata.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.JsonElement>?
+AiSdk.StepResult.ProviderMetadata.init -> void
 AiSdk.StepResult.ReasoningText.get -> string?
 AiSdk.StepResult.Request.get -> AiSdk.LanguageModelRequest!
 AiSdk.StepResult.Request.init -> void

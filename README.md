@@ -121,7 +121,7 @@ approval for sensitive tools and stream everything to the UI.
 | `AiSdk.Net.Anthropic` | Claude Messages API, extended thinking, web search/fetch, code execution, citations, prompt caching, **Skills** |
 | `AiSdk.Net.Google` | Gemini with thought signatures, Google Search grounding, code execution, embeddings, Imagen |
 | `AiSdk.Net.Mistral` | Chat, Magistral reasoning, tools, structured output, embeddings, OCR |
-| `AiSdk.Net.Bedrock` | Converse API (Claude, Llama, Nova, Mistral…) with SigV4 or API key |
+| `AiSdk.Net.Bedrock` | Converse API (Claude, Llama, Nova, Mistral…) with SigV4 or API key; guardrails, prompt caching, embeddings, reranking |
 | `AiSdk.Net.Cohere` | Rerank and Embed |
 | `AiSdk.Net.Extensions.AI` | Microsoft.Extensions.AI in both directions: any `IChatClient` / `IEmbeddingGenerator` as an AiSdk model, and any AiSdk model as an `IChatClient` / `IEmbeddingGenerator` (Semantic Kernel, Agent Framework…) |
 

@@ -16,6 +16,8 @@ public sealed class StreamAccumulator
 
     public ResponseMetadata? Response { get; private set; }
 
+    public IReadOnlyDictionary<string, JsonElement>? ProviderMetadata { get; private set; }
+
     public void Add(StreamPart part)
     {
         switch (part)
@@ -47,6 +49,7 @@ public sealed class StreamAccumulator
             case ModelFinishPart f:
                 FinishReason = f.FinishReason;
                 Usage = f.Usage;
+                ProviderMetadata = f.ProviderMetadata;
                 break;
         }
     }
@@ -83,6 +86,7 @@ public sealed class StreamAccumulator
         FinishReason = FinishReason,
         Usage = Usage,
         Response = Response,
+        ProviderMetadata = ProviderMetadata,
     };
 
     private Block GetOrAdd(Dictionary<string, Block> map, string id)
